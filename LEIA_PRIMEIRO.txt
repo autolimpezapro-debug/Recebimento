@@ -1,3 +1,8 @@
+v3.66.1 - Etiqueta mais legivel para a camera
+- Codigo de barras maior (ate 32 x 11 mm, antes 15,5 x 7 mm), com fundo branco; caixa do INSUMO reduzida para caber (fonte menor so em SKU longo).
+- Imprimir em 100% (NAO "ajustar a pagina"), qualidade alta/melhor, toner/tinta bom, papel branco fosco.
+- Ao ler: etiqueta bem iluminada, camera a ~15-25 cm, codigo ocupando boa parte da tela. SKU longo gera barras mais finas; se nao ler, digite o codigo.
+
 v3.66.0 — Saída de material por código de barras (câmera)
 - Estoque → Saídas → Nova saída: botão "📷 Escanear etiqueta" logo abaixo do campo de busca. Abre a câmera (traseira) e lê o código de barras Code 128 da etiqueta (o SKU). Cada leitura já coloca o material na lista de baixa; continue bipando outras etiquetas e toque em "Concluir". Depois informe a quantidade de cada item, o solicitante e o destino; a assinatura e a validação de saldo são as mesmas de sempre (nada baixa sem confirmar a saída).
 - Avisa na hora: material sem saldo, já na lista, código não encontrado, ou vários itens com o mesmo código. Há também o campo "ou digite o código".

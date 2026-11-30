@@ -38,7 +38,9 @@ function etqBarsSvg(text) {
   let x = 10, rects = '';   // 10 módulos de zona silenciosa
   codes.forEach(v => { const p = C128[v]; for (let i = 0; i < p.length; i++) { const w = +p[i]; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; } });
   x += 10;
-  return `<svg class="etq-bars" viewBox="0 0 ${x} 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-label="Código de barras ${etqH(s)}"><g fill="#000">${rects}</g></svg>`;
+  // v3.66.1: largura proporcional ao nº de módulos (0,22 mm por módulo = legível por câmera), limitada ao espaço da etiqueta (32 mm)
+  const larg = Math.min(32, Math.round(x * 0.22 * 10) / 10);
+  return `<svg class="etq-bars" style="width:${larg}mm" viewBox="0 0 ${x} 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-label="Código de barras ${etqH(s)}"><g fill="#000">${rects}</g></svg>`;
 }
 
 /* ---------------- Etiqueta / folha ---------------- */
@@ -55,7 +57,7 @@ function etqEtiquetaHtml(e, n, editavel) {
     <img class="etiqueta-logo" src="${ETQ_LOGO}" alt="Drilling do Brasil">
     <span class="etiqueta-label lbl-almox">ALMOXARIFADO:</span><div class="etiqueta-box box-almox">${etqCampo(e.almoxarifado, 'Almoxarifado', 'almoxarifado', e.id, editavel)}</div>
     <span class="etiqueta-label lbl-item">ITEM:</span><div class="etiqueta-box box-item${etqClasseItem(e.item)}">${etqCampo(e.item, 'Item', 'item', e.id, editavel, true)}</div>
-    <span class="etiqueta-label lbl-insumo">INSUMO:</span><div class="etiqueta-box box-insumo">${etqCampo(e.insumo, 'Insumo (SKU)', 'insumo', e.id, editavel)}</div>
+    <span class="etiqueta-label lbl-insumo">INSUMO:</span><div class="etiqueta-box box-insumo${(e.insumo || '').length > 12 ? ' texto-longo' : ''}">${etqCampo(e.insumo, 'Insumo (SKU)', 'insumo', e.id, editavel)}</div>
     ${ETQ.layout.barras && e.insumo ? etqBarsSvg(e.insumo) : ''}
     <span class="etiqueta-label lbl-data">DATA:</span><div class="etiqueta-box box-data">${etqCampo(etqData(e), 'Data', 'data', e.id, editavel)}</div>
     ${editavel && !e.oficial && e.insumo ? '<span class="etiqueta-label etq-flag no-print">SKU fora do catálogo</span>' : ''}

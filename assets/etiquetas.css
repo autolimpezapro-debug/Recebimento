@@ -57,10 +57,11 @@
 .box-almox{width:68.2mm;height:7.2mm;font-size:11pt;top:9.5mm;left:22.7mm}
 .box-item{width:88mm;height:21.3mm;padding:0 1.5mm;font-size:16pt;font-weight:700;top:23.6mm;left:3.5mm}
 .box-item.texto-medio{font-size:13pt}.box-item.texto-longo{font-size:10.5pt}
-.box-insumo{width:56mm;height:7.2mm;font-size:12pt;font-weight:700;top:48.4mm;left:20.8mm}
+.box-insumo{width:38mm;height:7.2mm;font-size:12pt;font-weight:700;top:48.4mm;left:20.8mm}
 .box-data{width:13.1mm;height:3.3mm;font-size:6pt;line-height:1;top:59.1mm;left:79.9mm}
 /* Código de barras Code 128 com o SKU oficial (não substitui o SKU impresso) */
-.etq-bars{top:48.4mm;left:78mm;width:15.5mm;height:7.2mm;display:block}
+.box-insumo.texto-longo{font-size:9pt}
+.etq-bars{top:47.2mm;left:60.2mm;width:32mm;height:11mm;display:block;background:#fff}
 .etq-bars.on{display:block}
 .etiqueta-input{width:100%;height:100%;color:inherit;font:inherit;line-height:inherit;text-align:center;text-transform:uppercase;background:0 0;border:0;outline:none;margin:0;padding:0;display:block}
 textarea.etiqueta-input{resize:none;field-sizing:content;height:auto;max-height:100%;overflow:hidden}

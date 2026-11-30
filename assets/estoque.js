@@ -647,7 +647,7 @@ async function estBuscaExecutar(q, enter) {
     }
   } catch (e) { if (seq === EST_BUSCA_SEQ) { box.hidden = false; box.innerHTML = `<p class="est-busca-vazio">${estHtml(e.message)}</p>`; } }
 }
-/** v3.66.0: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
+/** v3.66.1: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
 function estEscanearSaida() {
   if (typeof rdEscanearBarras !== 'function') return estToast('Leitor de câmera não carregado. Atualize a página (Ctrl+F5).', true);
   rdEscanearBarras({
