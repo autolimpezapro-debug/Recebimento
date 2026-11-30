@@ -1,3 +1,9 @@
+v3.66.0 — Saída de material por código de barras (câmera)
+- Estoque → Saídas → Nova saída: botão "📷 Escanear etiqueta" logo abaixo do campo de busca. Abre a câmera (traseira) e lê o código de barras Code 128 da etiqueta (o SKU). Cada leitura já coloca o material na lista de baixa; continue bipando outras etiquetas e toque em "Concluir". Depois informe a quantidade de cada item, o solicitante e o destino; a assinatura e a validação de saldo são as mesmas de sempre (nada baixa sem confirmar a saída).
+- Avisa na hora: material sem saldo, já na lista, código não encontrado, ou vários itens com o mesmo código. Há também o campo "ou digite o código".
+- Funciona em Android, iPhone e computador: usa o leitor do navegador quando existe e, se não, um leitor próprio (aceita etiqueta de cabeça para baixo). A câmera exige o sistema em HTTPS. Leitor USB/Bluetooth continua funcionando no campo de busca.
+- Layout: só foi acrescentado o botão; nada mais mudou.
+
 v3.65.7 — Obra Nexa unificada
 - Removida a obra duplicada "Nexa – Vazante" (criada por engano nas versões 3.65.4 a 3.65.6). Vale só a obra "Nexa" que já existia (id nexa, Vazante/MG, com os 48 pedidos ligados). Use "Nexa" ao emprestar as ferramentas de Vazante.
 - Nenhum dado foi apagado: a obra duplicada era só um item da lista, sem registros.

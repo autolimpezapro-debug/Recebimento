@@ -647,6 +647,26 @@ async function estBuscaExecutar(q, enter) {
     }
   } catch (e) { if (seq === EST_BUSCA_SEQ) { box.hidden = false; box.innerHTML = `<p class="est-busca-vazio">${estHtml(e.message)}</p>`; } }
 }
+/** v3.66.0: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
+function estEscanearSaida() {
+  if (typeof rdEscanearBarras !== 'function') return estToast('Leitor de câmera não carregado. Atualize a página (Ctrl+F5).', true);
+  rdEscanearBarras({
+    titulo: 'Escanear etiqueta — saída de material',
+    onCodigo: async code => {
+      const lista = estEl('estSaidaLinhas'), codigos = () => [...lista.children].filter(r => r.dataset.codigo).map(r => r.dataset.codigo + '|' + (r.dataset.pc || '')), antes = codigos();
+      estEl('estSaidaBusca').value = code;
+      await estBuscaExecutar(code, true);
+      const r = EST_BUSCA_ULT || {}, itens = r.itens || [];
+      if (codigos().some(c => !antes.includes(c))) return r.pc && r.pc.status === 'ok' ? `✓ PC ${code}: materiais com saldo adicionados à lista` : `✓ ${itens[0] ? itens[0].descricao : code} — adicionado à lista de baixa`;
+      if (r.pc && r.pc.status !== 'ok') throw new Error(`PC ${code}: ${r.pc.mensagem || 'nada para retirar'}`);
+      if (itens.length === 1 && itens[0].disponivel <= 0) throw new Error(`${itens[0].descricao}: sem saldo disponível`);
+      if (itens.length === 1) throw new Error(`${itens[0].descricao}: já está na lista`);
+      if (itens.length > 1) throw new Error(`Vários itens para "${code}" — toque em Concluir e escolha na lista`);
+      throw new Error(`Código ${code} não encontrado no estoque`);
+    },
+    onFim: n => { if (n) estToast(n + ' item(ns) lido(s). Informe a quantidade de cada um, o solicitante e o destino.'); }
+  });
+}
 /** v3.55.3: vários pedidos de uma vez (ex.: "2190 2200 2210"): adiciona os materiais com saldo de cada um e avisa os que não deu. */
 async function estBuscaVarios(nums) {
   const falhas = []; let somados = 0;
