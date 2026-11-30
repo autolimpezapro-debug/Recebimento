@@ -41,7 +41,7 @@ function rd_obras_lista(): array {
         elseif ($out[$chave]['fonte'] !== $fonte && !str_contains($out[$chave]['fonte'], $fonte)) $out[$chave]['fonte'] .= '+' . $fonte;
     };
     foreach ($cad as $o) $add($o['id'] ?? '', $o['name'] ?? '', $o['city'] ?? '', 'cadastro');
-    $add('nexa-vazante', 'Nexa – Vazante', 'Vazante/MG', 'cadastro');   // v3.65.5: sempre disponível (ferramentas e arquivo da obra)
+    $add('nexa-vazante', 'Nexa – Vazante', 'Vazante/MG', 'cadastro');   // v3.65.6: sempre disponível (ferramentas e arquivo da obra)
     // obras citadas nas NFs de remessa (dados adicionais → destino/origem)
     $padroes = [];
     if (function_exists('kpi_obras_padrao')) foreach (kpi_obras_padrao() as $o) $padroes[$o['id']] = $o;

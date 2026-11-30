@@ -1,3 +1,8 @@
+v3.65.6 — Auditoria completa (corrige a 3.65.5; use este pacote)
+- Vínculo automático por "único PC em aberto do fornecedor" agora só acontece se os itens da NF forem compatíveis com o material do PC; senão, só sugere.
+- A leitura de PDF por IA não roda mais dentro do batimento da tela (podia segurar a requisição por até 75 s): fica no cron (nfmail_worker.php) e no botão "Ler PDF com IA".
+- Testado com cópia dos dados do servidor: telas sem erro de script/HTTP, carga das ferramentas Nexa – Vazante (51 novas, 186 antigas preservadas, sem duplicar), aviso no detalhe do PC, aba Fretes, modal de NF.
+
 v3.65.5 — PACOTE ACUMULADO (v3.65.0 a v3.65.5) — ATUALIZAÇÃO SEM PERDER DADOS
 - Siga ATUALIZAR_SEM_PERDER_DADOS.txt: backup da pasta data, extraia este zip sobre a pasta do sistema (sobrescrever), Ctrl+F5. A pasta data não é substituída.
 - No primeiro acesso, o sistema cadastra sozinho (uma única vez, sem duplicar) as 51 ferramentas da relação Nexa – Vazante em Ferramentas (categoria "Ferramentas manuais", localização "Nexa – Vazante"). Cópia de segurança: data/ferramentas.antes_nexa_vazante.json. O empréstimo continua sendo feito na tela (assinatura).

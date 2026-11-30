@@ -380,7 +380,7 @@ function nfm_parecido(string $a, string $b): float {
     }
     return min(1.0, $n / min(count($A), count($B)));
 }
-/* ---- Diretório de fornecedores por CNPJ (v3.65.5): aprende sozinho a cada vínculo/NF; é a base da checagem CNPJ-primeiro ---- */
+/* ---- Diretório de fornecedores por CNPJ (v3.65.6): aprende sozinho a cada vínculo/NF; é a base da checagem CNPJ-primeiro ---- */
 const NFM_FORN = DATA_DIR . '/fornecedores_cnpj.json';
 function nfm_nome_chave(string $n): string { return implode(' ', nfm_norm_nome($n)); }
 function nfm_forn_dir(): array {
@@ -416,7 +416,8 @@ function nfm_pcs_indice(?array $items = null): array {
         $forn = (string)($it['fornecedor'] ?? ''); $cnpj = nfm_dig($it['cnpjEmitente'] ?? '');
         if (strlen($cnpj) !== 14) $cnpj = nfm_forn_cnpj_de_nome($forn, $dir);
         $out[$pc] = ['pc' => $pc, 'fornecedor' => $forn, 'cnpj' => $cnpj, 'chave' => (string)($it['chaveNF'] ?? ''),
-            'numero' => (string)($it['numeroNF'] ?? ''), 'recebido' => in_array((string)($it['chegou'] ?? ''), ['SIM', 'PARCIAL'], true), 'solicitante' => (string)($it['solicitante'] ?? '')];
+            'numero' => (string)($it['numeroNF'] ?? ''), 'recebido' => in_array((string)($it['chegou'] ?? ''), ['SIM', 'PARCIAL'], true), 'solicitante' => (string)($it['solicitante'] ?? ''),
+            'material' => mb_strtolower((string)($it['material'] ?? '') . ' ' . implode(' ', array_map(fn($i) => (string)($i['descricao'] ?? ''), (array)($it['insumos'] ?? []))))];
     }
     return $out;
 }
@@ -467,7 +468,10 @@ function nfm_decidir(array $n, array $idx): array {
         usort($cands, fn($a, $b) => $b['pc'] <=> $a['pc']);   // os mais recentes primeiro
         // único PC em aberto do fornecedor, com CNPJ confirmado dos dois lados: vincula sozinho
         $porCnpj = array_values(array_filter($cands, fn($c) => !empty($c['cnpj_ok'])));
-        if (count($porCnpj) === 1 && !$sug && empty($n['ia_sem_chave'])) { $cands = array_map(fn($c) => !empty($c['cnpj_ok']) ? ['peso' => 75, 'motivo' => 'único PC em aberto deste fornecedor (CNPJ confirmado)', 'fornecedor_ok' => true] + $c : $c, $cands); }
+        $toks = function (string $t): array { preg_match_all('/[\p{L}\p{N}]{4,}/u', mb_strtolower($t), $m); return array_unique($m[0]); };
+        $tokNf = $toks(implode(' ', array_map(fn($i) => (string)($i['descricao'] ?? ''), (array)($n['itens'] ?? []))));
+        $confere = fn($c) => count(array_filter($tokNf, fn($w) => strpos($idx[$c['pc']]['material'] ?? '', $w) !== false)) >= 2;
+        if (count($porCnpj) === 1 && !$sug && empty($n['ia_sem_chave']) && $confere($porCnpj[0])) { $cands = array_map(fn($c) => !empty($c['cnpj_ok']) ? ['peso' => 75, 'motivo' => 'único PC em aberto deste fornecedor (CNPJ confirmado)', 'fornecedor_ok' => true] + $c : $c, $cands); }
         foreach (array_slice($cands, 0, 6) as $c) $sug[$c['pc']] = $c;
     }
     $sug = array_values($sug);
@@ -769,7 +773,7 @@ function nfm_vincular(array &$d, string $id, int $pc, string $usuario, bool $aut
     return $r;
 }
 
-/* ---- NF que cobre vários PCs (v3.65.5): fornecedor que entrega primeiro e fatura depois (ex.: loja de parafusos) ---- */
+/* ---- NF que cobre vários PCs (v3.65.6): fornecedor que entrega primeiro e fatura depois (ex.: loja de parafusos) ---- */
 function nfm_vincular_extra(array &$d, string $id, int $pc, string $usuario, bool $forcar = false): array {
     if (!isset($d['notas'][$id])) nfm_fail('Nota não encontrada.', 404);
     $n = &$d['notas'][$id];
@@ -913,7 +917,7 @@ function nfm_servir(array $d): void {
 
 
 
-/* ---- Boleto e frete (v3.65.5) ---- */
+/* ---- Boleto e frete (v3.65.6) ---- */
 function nfm_eh_boleto(string $nome, string $assunto): bool {
     $t = $nome . ' ' . $assunto;
     if (preg_match('/danfe|dacte|nf-?e\b|xml/i', $nome) && !preg_match('/boleto/i', $nome)) return false;
@@ -960,7 +964,7 @@ function nfm_frete_do_pc(int $pc): array {
     return $r;
 }
 
-/* ---- Reavaliação automática (v3.65.5): nota que chegou antes do PC é vinculada assim que o PC existe ---- */
+/* ---- Reavaliação automática (v3.65.6): nota que chegou antes do PC é vinculada assim que o PC existe ---- */
 function nfm_reavaliar_pendentes(array &$d, ?array $idx = null, bool $auto = true): int {
     if (!$auto) return 0;
     $idx = $idx ?? nfm_pcs_indice(); if (!$idx) return 0;
@@ -977,7 +981,7 @@ function nfm_reavaliar_pendentes(array &$d, ?array $idx = null, bool $auto = tru
     return $c;
 }
 
-/* ---- Leitura de DANFE em PDF pelo Gemini (v3.65.5): a IA só LÊ; a chave de 44 dígitos (dígito verificador) é quem valida ---- */
+/* ---- Leitura de DANFE em PDF pelo Gemini (v3.65.6): a IA só LÊ; a chave de 44 dígitos (dígito verificador) é quem valida ---- */
 function nfm_ia_disponivel(): bool {
     if (!empty($GLOBALS['NFM_IA_STUB'])) return true;
     if (!function_exists('rd_gemini_ready')) { $f = __DIR__ . '/gemini_import.php'; if (is_file($f)) require_once $f; }
@@ -1098,7 +1102,6 @@ function nfm_tick(): void {
     if (is_file($marca) && time() - (int)@filemtime($marca) < 60) return;
     @touch($marca);
     nfm_sincronizar('tela', false);
-    try { nfm_ia_pendentes(2); } catch (Throwable $e) { error_log('Caixa de NFs (IA): ' . $e->getMessage()); }
     if (function_exists('read_items')) nfm_with_lock(function () use ($c) {
         $d = nfm_read(); $mod = 0;
         // a cada 5 min reavalia as pendentes (o PC pode ter sido criado depois da nota)
