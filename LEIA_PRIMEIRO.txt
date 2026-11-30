@@ -1,3 +1,5 @@
+v3.65.4 — Obra "Nexa – Vazante" sempre disponível (Ferramentas, Obras e Romaneio). Planilha de importação das ferramentas da relação de Vazante enviada à parte: Ferramentas → Importar planilha → depois Emprestar (setor Obra → Nexa – Vazante).
+
 v3.65.3 — Proteções na NF para vários pedidos
 - Antes de ligar, o sistema pede confirmação mostrando o número e o valor da NF e a lista de PCs.
 - PC de outro fornecedor (CNPJ diferente, ou nome que não confere) é BLOQUEADO; só entra se você confirmar de novo na segunda mensagem.
