@@ -1,4 +1,4 @@
-/* v3.67.0 — gerador de QR Code (modo byte, correção M, versões 1–10). Sem dependências. window.rdQrMatriz(texto) / window.rdQrSvg(texto) */
+/* v3.67.1 — gerador de QR Code (modo byte, correção M, versões 1–10). Sem dependências. window.rdQrMatriz(texto) / window.rdQrSvg(texto) */
 (function () {
   'use strict';
   // [ec por bloco, nº blocos g1, dados g1, nº blocos g2, dados g2] — nível M
@@ -37,7 +37,7 @@
     const set = (r, c, val) => { if (r >= 0 && c >= 0 && r < N && c < N) { M[r][c] = val; F[r][c] = true; } };
     const loc = (r0, c0) => { for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) { const d = (r >= 0 && r <= 6 && (c === 0 || c === 6)) || (c >= 0 && c <= 6 && (r === 0 || r === 6)) || (r >= 2 && r <= 4 && c >= 2 && c <= 4); set(r0 + r, c0 + c, d); } };
     loc(0, 0); loc(0, N - 7); loc(N - 7, 0);
-    const al = ALIN[v]; for (const r of al) for (const c of al) { if ((r === 6 && c === 6) || (r === 6 && c === al[al.length - 1] && al.length > 1 && false)) { if (!F[r][c]) { } } }
+    const al = ALIN[v];
     for (const r of al) for (const c of al) { if (F[r][c]) continue; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) set(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1); }
     for (let i = 8; i < N - 8; i++) { if (!F[6][i]) set(6, i, i % 2 === 0); if (!F[i][6]) set(i, 6, i % 2 === 0); }
     set(N - 8, 8, true);

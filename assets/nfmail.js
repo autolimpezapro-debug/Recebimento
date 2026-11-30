@@ -276,7 +276,7 @@ async function nfmSalvarCfg() {
   catch (e) { nfmToast(e.message, true); }
 }
 
-/* v3.67.0 — aviso ao conferente: "NF deste PC já chegou por e-mail" (aparece no detalhe do pedido) */
+/* v3.67.1 — aviso ao conferente: "NF deste PC já chegou por e-mail" (aparece no detalhe do pedido) */
 async function nfEmailAviso(pc) {
   const box = document.getElementById('nfEmailBox'); if (!box) return;
   try {

@@ -38,12 +38,12 @@ function etqBarsSvg(text, maxMm) {
   let x = 10, rects = '';   // 10 módulos de zona silenciosa
   codes.forEach(v => { const p = C128[v]; for (let i = 0; i < p.length; i++) { const w = +p[i]; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; } });
   x += 10;
-  // v3.67.0: largura proporcional ao nº de módulos (0,22 mm por módulo = legível por câmera), limitada ao espaço da etiqueta (32 mm)
+  // v3.67.1: largura proporcional ao nº de módulos (0,22 mm por módulo = legível por câmera), limitada ao espaço da etiqueta (32 mm)
   const larg = Math.min(maxMm || 32, Math.round(x * 0.22 * 10) / 10);
   return `<svg class="etq-bars" style="width:${larg}mm" viewBox="0 0 ${x} 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-label="Código de barras ${etqH(s)}"><g fill="#000">${rects}</g></svg>`;
 }
 
-/* v3.67.0: modo do código — 'ambos' (QR + Code 128), 'qr', 'barras' ou 'nenhum' */
+/* v3.67.1: modo do código — 'ambos' (QR + Code 128), 'qr', 'barras' ou 'nenhum' */
 function etqModo() { const m = ETQ.layout.modo; if (['ambos', 'qr', 'barras', 'nenhum'].includes(m)) return m; return ETQ.layout.barras === false ? 'nenhum' : 'ambos'; }
 function etqQr(s) { try { return window.rdQrSvg ? window.rdQrSvg(String(s || '').slice(0, 200), 'etq-qr') : ''; } catch (e) { return ''; } }
 

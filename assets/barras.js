@@ -1,4 +1,4 @@
-/* v3.67.0 — Leitura de código de barras pela câmera (Code 128, o das etiquetas) + QR.
+/* v3.67.1 — Leitura de código de barras pela câmera (Code 128, o das etiquetas) + QR.
  * Usa o BarcodeDetector do navegador quando existe e, se não, um leitor Code 128 próprio (funciona em qualquer navegador com câmera).
  * rdEscanearBarras({ titulo, onCodigo: async code => 'mensagem' }) abre a câmera em tela cheia e fica lendo em sequência. */
 (function () {

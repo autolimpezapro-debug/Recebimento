@@ -1,3 +1,5 @@
+v3.67.1 - Revisao: gerador de QR validado em todos os tamanhos de SKU (1 a 200 caracteres) e limpeza de codigo. Sem mudanca de layout.
+
 v3.67.0 - QR Code nas etiquetas (junto com o codigo de barras)
 - Novo arquivo assets/qr.js (gerador de QR, sem dependencias). Etiqueta agora traz QR + Code 128 (padrao).
 - Em Etiquetas > Imprimir > Layout: "Codigo do SKU na etiqueta" = QR + barras / So QR / So barras / Nao imprimir.
