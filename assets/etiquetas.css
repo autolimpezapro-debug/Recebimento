@@ -104,3 +104,11 @@ textarea.etiqueta-input{resize:none;field-sizing:content;height:auto;max-height:
 .folha textarea.etiqueta-input{height:auto!important;max-height:100%!important}
 .folha .etiqueta-controles input[type=checkbox]{min-height:0!important;padding:0!important;width:auto!important;background:initial!important}
 .folha .etiqueta-controles{color:#444!important}
+
+/* v3.67.0: QR Code (modo ambos/qr). Barras ficam sob o INSUMO; DATA desloca-se para a esquerda do QR */
+.etq-qr{position:absolute;display:none;background:#fff}
+.m-ambos .etq-qr,.m-qr .etq-qr{display:block;top:46.8mm;left:78.4mm;width:15mm;height:15mm}
+.m-ambos .box-insumo,.m-qr .box-insumo{width:54mm}
+.m-ambos .etq-bars{top:56.4mm;left:20.8mm;height:6.2mm}
+.m-ambos .lbl-data,.m-qr .lbl-data{left:57.4mm}
+.m-ambos .box-data,.m-qr .box-data{left:64.7mm}

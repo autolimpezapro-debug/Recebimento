@@ -1,4 +1,4 @@
-/* v3.66.1 — Leitura de código de barras pela câmera (Code 128, o das etiquetas) + QR.
+/* v3.67.0 — Leitura de código de barras pela câmera (Code 128, o das etiquetas) + QR.
  * Usa o BarcodeDetector do navegador quando existe e, se não, um leitor Code 128 próprio (funciona em qualquer navegador com câmera).
  * rdEscanearBarras({ titulo, onCodigo: async code => 'mensagem' }) abre a câmera em tela cheia e fica lendo em sequência. */
 (function () {
@@ -105,7 +105,7 @@
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       video.srcObject = stream; await video.play();
       let det = null;
-      try { if ('BarcodeDetector' in window) { const f = await BarcodeDetector.getSupportedFormats(); const w = ['code_128', 'qr_code', 'ean_13', 'code_39'].filter(x => f.includes(x)); if (w.includes('code_128')) det = new BarcodeDetector({ formats: w }); } } catch (e) { det = null; }
+      try { if ('BarcodeDetector' in window) { const f = await BarcodeDetector.getSupportedFormats(); const w = ['code_128', 'qr_code', 'ean_13', 'code_39'].filter(x => f.includes(x)); if (w.length) det = new BarcodeDetector({ formats: w }); } } catch (e) { det = null; }
       const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
       say('Aponte para o código de barras da etiqueta. Mantenha na faixa azul.');
       const ciclo = async () => {

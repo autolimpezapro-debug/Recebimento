@@ -1,3 +1,10 @@
+v3.67.0 - QR Code nas etiquetas (junto com o codigo de barras)
+- Novo arquivo assets/qr.js (gerador de QR, sem dependencias). Etiqueta agora traz QR + Code 128 (padrao).
+- Em Etiquetas > Imprimir > Layout: "Codigo do SKU na etiqueta" = QR + barras / So QR / So barras / Nao imprimir.
+- A camera de Baixa de saida le QR e Code 128 (QR usa o leitor nativo do navegador; sem ele, le so Code 128 ou digite o codigo).
+- O QR contem o mesmo SKU. Etiquetas antigas continuam lendo.
+- Impressao: 100%, qualidade alta.
+
 v3.66.1 - Etiqueta mais legivel para a camera
 - Codigo de barras maior (ate 32 x 11 mm, antes 15,5 x 7 mm), com fundo branco; caixa do INSUMO reduzida para caber (fonte menor so em SKU longo).
 - Imprimir em 100% (NAO "ajustar a pagina"), qualidade alta/melhor, toner/tinta bom, papel branco fosco.

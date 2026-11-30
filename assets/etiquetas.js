@@ -29,7 +29,7 @@ const can = p => !!(ETQ.cfg && ETQ.cfg.permissoes && ETQ.cfg.permissoes[p]);
 
 /* ---------------- Code 128 (Code B) com o SKU oficial ---------------- */
 const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
-function etqBarsSvg(text) {
+function etqBarsSvg(text, maxMm) {
   const s = String(text || '').replace(/[^\x20-\x7e]/g, '');
   if (!s) return '';
   const codes = [104]; let sum = 104;
@@ -38,10 +38,14 @@ function etqBarsSvg(text) {
   let x = 10, rects = '';   // 10 módulos de zona silenciosa
   codes.forEach(v => { const p = C128[v]; for (let i = 0; i < p.length; i++) { const w = +p[i]; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; } });
   x += 10;
-  // v3.66.1: largura proporcional ao nº de módulos (0,22 mm por módulo = legível por câmera), limitada ao espaço da etiqueta (32 mm)
-  const larg = Math.min(32, Math.round(x * 0.22 * 10) / 10);
+  // v3.67.0: largura proporcional ao nº de módulos (0,22 mm por módulo = legível por câmera), limitada ao espaço da etiqueta (32 mm)
+  const larg = Math.min(maxMm || 32, Math.round(x * 0.22 * 10) / 10);
   return `<svg class="etq-bars" style="width:${larg}mm" viewBox="0 0 ${x} 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-label="Código de barras ${etqH(s)}"><g fill="#000">${rects}</g></svg>`;
 }
+
+/* v3.67.0: modo do código — 'ambos' (QR + Code 128), 'qr', 'barras' ou 'nenhum' */
+function etqModo() { const m = ETQ.layout.modo; if (['ambos', 'qr', 'barras', 'nenhum'].includes(m)) return m; return ETQ.layout.barras === false ? 'nenhum' : 'ambos'; }
+function etqQr(s) { try { return window.rdQrSvg ? window.rdQrSvg(String(s || '').slice(0, 200), 'etq-qr') : ''; } catch (e) { return ''; } }
 
 /* ---------------- Etiqueta / folha ---------------- */
 function etqClasseItem(t) { return t.length > 75 ? ' texto-longo' : t.length > 42 ? ' texto-medio' : ''; }
@@ -53,12 +57,13 @@ function etqCampo(valor, rot, campo, id, editavel, multi) {
 function etqEtiquetaHtml(e, n, editavel) {
   if (!e) return '<div class="etiqueta"><img class="etiqueta-logo" src="' + ETQ_LOGO + '" alt=""></div>';
   const sel = editavel && ETQ.sel.has(e.id);
-  return `<div class="etiqueta${sel ? ' etiqueta-selecionada' : ''}">
+  const modo = etqModo(), ins = e.insumo || '';
+  return `<div class="etiqueta m-${modo}${sel ? ' etiqueta-selecionada' : ''}">
     <img class="etiqueta-logo" src="${ETQ_LOGO}" alt="Drilling do Brasil">
     <span class="etiqueta-label lbl-almox">ALMOXARIFADO:</span><div class="etiqueta-box box-almox">${etqCampo(e.almoxarifado, 'Almoxarifado', 'almoxarifado', e.id, editavel)}</div>
     <span class="etiqueta-label lbl-item">ITEM:</span><div class="etiqueta-box box-item${etqClasseItem(e.item)}">${etqCampo(e.item, 'Item', 'item', e.id, editavel, true)}</div>
     <span class="etiqueta-label lbl-insumo">INSUMO:</span><div class="etiqueta-box box-insumo${(e.insumo || '').length > 12 ? ' texto-longo' : ''}">${etqCampo(e.insumo, 'Insumo (SKU)', 'insumo', e.id, editavel)}</div>
-    ${ETQ.layout.barras && e.insumo ? etqBarsSvg(e.insumo) : ''}
+    ${ins && (modo === 'ambos' || modo === 'barras') ? etqBarsSvg(ins, modo === 'ambos' ? 36 : 32) : ''}${ins && (modo === 'ambos' || modo === 'qr') ? etqQr(ins) : ''}
     <span class="etiqueta-label lbl-data">DATA:</span><div class="etiqueta-box box-data">${etqCampo(etqData(e), 'Data', 'data', e.id, editavel)}</div>
     ${editavel && !e.oficial && e.insumo ? '<span class="etiqueta-label etq-flag no-print">SKU fora do catálogo</span>' : ''}
     ${editavel ? `<div class="etiqueta-controles no-print"><label><input type="checkbox" data-sel="${e.id}" ${sel ? 'checked' : ''}><span>Selecionar</span></label><span class="etiqueta-numero">nº ${n}</span><button type="button" data-rem="${e.id}">Remover</button></div>` : ''}</div>`;
@@ -234,7 +239,7 @@ function etqTabImprimir() {
     <label class="f">Margem horizontal (mm)<input type="number" step="0.5" min="-10" max="10" id="etqDx" value="${L.dx}"></label>
     <label class="f">Margem vertical (mm)<input type="number" step="0.5" min="-10" max="10" id="etqDy" value="${L.dy}"></label>
     <label class="f">Zoom da pré-visualização<input type="number" step="0.05" min="0.3" max="1.2" id="etqZoom" value="${L.zoom}"></label>
-    <label class="f">Código de barras do SKU<select id="etqBars"><option value="1" ${L.barras ? 'selected' : ''}>Imprimir (Code 128)</option><option value="0" ${L.barras ? '' : 'selected'}>Não imprimir</option></select></label></div>
+    <label class="f">Código do SKU na etiqueta<select id="etqBars">${[['ambos', 'QR Code + código de barras'], ['qr', 'Só QR Code'], ['barras', 'Só código de barras (Code 128)'], ['nenhum', 'Não imprimir']].map(([v, t]) => `<option value="${v}" ${etqModo() === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <p style="font-size:11.5px;color:#8fa3bd;margin:10px 0 0">Use a margem para compensar o recuo da sua impressora; o tamanho das etiquetas permanece fixo no gabarito do formulário FOR-COM-001. O ajuste fica só neste navegador.</p></div>
    <div class="etq-preview"><div class="etq-scroll"><div class="etq-zoom" id="etqPrev" style="zoom:${L.zoom}"></div></div></div>`;
 }
@@ -358,7 +363,7 @@ window.addEventListener('resize', () => { if (ETQ.tab === 'imprimir' || ETQ.tab 
 function etqBind() {
   const root = etqEl('etqRoot');
   root.querySelectorAll('input[name=etqModo]').forEach(r => r.onchange = () => { ETQ.modo = r.value; etqRenderPreview(); });
-  root.querySelectorAll('#etqRoot .etq-card input[type=number], #etqRoot .etq-card select').forEach(i => { if (ETQ.tab === 'imprimir') i.addEventListener('input', () => { ETQ.layout = { ...ETQ.layout, dx: parseFloat(etqEl('etqDx').value) || 0, dy: parseFloat(etqEl('etqDy').value) || 0, zoom: Math.min(1.2, Math.max(0.28, parseFloat(etqEl('etqZoom').value) || 0.55)), barras: etqEl('etqBars').value === '1', zoom_auto: false }; try { localStorage.setItem('etq-layout', JSON.stringify(ETQ.layout)); } catch {} etqEl('etqPrev').style.zoom = ETQ.layout.zoom; etqRenderPreview(); }); });
+  root.querySelectorAll('#etqRoot .etq-card input[type=number], #etqRoot .etq-card select').forEach(i => { if (ETQ.tab === 'imprimir') i.addEventListener('input', () => { ETQ.layout = { ...ETQ.layout, dx: parseFloat(etqEl('etqDx').value) || 0, dy: parseFloat(etqEl('etqDy').value) || 0, zoom: Math.min(1.2, Math.max(0.28, parseFloat(etqEl('etqZoom').value) || 0.55)), modo: etqEl('etqBars').value, barras: etqEl('etqBars').value !== 'nenhum', zoom_auto: false }; try { localStorage.setItem('etq-layout', JSON.stringify(ETQ.layout)); } catch {} etqEl('etqPrev').style.zoom = ETQ.layout.zoom; etqRenderPreview(); }); });
   const on = (id, fn) => { const e = etqEl(id); if (e) e.onclick = fn; };
   const form = etqEl('etqForm'); if (form) { form.onsubmit = ev => { ev.preventDefault(); etqSubmitBusca(); }; etqEl('etqQ').oninput = ev => { clearTimeout(etqBuscaT); etqBuscaT = setTimeout(() => etqBuscar(ev.target.value), 250); }; }
   on('etqAddSel', () => etqAdicionar([...ETQ.resSel]));
