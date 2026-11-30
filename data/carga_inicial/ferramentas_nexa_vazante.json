@@ -1,0 +1,362 @@
+{
+ "origem": "Relação de ferramentas Nexa Vazante (DD-VZ-HSM-SST-063)",
+ "linhas": [
+  {
+   "nome": "Chave grifo Nº 36",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave grifo Nº 24",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave inglesa Nº 24",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave inglesa Nº 18",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Martelo 2 kg",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Martelo 5 kg",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 3/4",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 19",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 30",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 3,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 27",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 34",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 36",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 3,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 38",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 41",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 46",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 1 1/16",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 1 1/2",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 1 1/4",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada Nº 50",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 15/16",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave estrela/ômega 41/46",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave estrela/ômega 41/36",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 30/32",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 41/36",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 1 1/8",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 3/16",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 20/22",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 3,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 1",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 50",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de boca 5/12",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave estriada 55",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave estriada 41",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 9/16",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 1/2",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 1 1/8",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave combinada 5/16",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen Nº 14",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen Nº 17",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen Nº 19",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen Nº 10",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 2,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen Nº 08",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Allen 3/8",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave cachimbo 65",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Catraca Nº 20",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Cabo de força",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 3,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Extensão",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Catraca 3 polegadas",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "CONFERIR medida (?) no formulário",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave de fenda",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Chave Phillips Nº 1",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Espátula",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  },
+  {
+   "nome": "Serra de aço",
+   "categoria": "Ferramentas manuais",
+   "quantidade": 1,
+   "modelo": "",
+   "localizacao": "Nexa – Vazante"
+  }
+ ]
+}

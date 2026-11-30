@@ -185,3 +185,32 @@ function rd_recuperar_pedidos(): void {
         flock($fp, LOCK_UN);
     }
 }
+
+/** v3.65.5: cadastra (uma única vez) as ferramentas da relação Nexa – Vazante. Só cadastro: o empréstimo exige a assinatura na tela. Nunca duplica nem sobrescreve. */
+function rd_carga_ferramentas_nexa(): void {
+    $arq = DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json';
+    $flag = DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok';
+    if (!is_file($arq) || is_file($flag)) return;
+    $lk = @fopen(DATA_DIR . '/carga_inicial/.lock_fer', 'c');
+    if (!$lk || !flock($lk, LOCK_EX | LOCK_NB)) return;
+    $GLOBALS['RD_SIDE_EFFECT'] = true;
+    try {
+        require_once __DIR__ . '/ferramentas_lib.php';
+        $in = json_decode((string)file_get_contents($arq), true);
+        if (!is_array($in) || empty($in['linhas'])) throw new RuntimeException('arquivo inválido');
+        $r = fer_with_lock(function () use ($in) {
+            $d = fer_read();
+            if (is_file(FER_FILE)) @copy(FER_FILE, DATA_DIR . '/ferramentas.antes_nexa_vazante.json');
+            $ja = []; foreach ($d['ferramentas'] as $f) $ja[est_norm_key($f['nome'] . ' ' . ($f['localizacao'] ?? ''))] = 1;
+            $novas = [];
+            foreach ($in['linhas'] as $l) if (!isset($ja[est_norm_key($l['nome'] . ' ' . $l['localizacao'])])) $novas[] = $l;   // idempotente: já cadastrada = não repete
+            $res = $novas ? fer_importar($d, ['linhas' => $novas], 'carga-inicial', true) : ['linhas' => 0];
+            if ($novas) fer_write($d);
+            return $res;
+        });
+        @file_put_contents($flag, date('c') . ' ' . json_encode(['linhas' => $r['linhas'] ?? 0, 'novas' => $r['novas'] ?? 0]) . "\n");
+    } catch (Throwable $e) {
+        @file_put_contents(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.erro.txt', date('c') . ' ' . $e->getMessage() . "\n");
+        @file_put_contents($flag, date('c') . " erro: " . $e->getMessage() . "\n");   // não tenta de novo a cada requisição
+    } finally { unset($GLOBALS['RD_SIDE_EFFECT']); flock($lk, LOCK_UN); fclose($lk); }
+}

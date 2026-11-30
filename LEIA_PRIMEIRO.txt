@@ -1,3 +1,9 @@
+v3.65.5 — PACOTE ACUMULADO (v3.65.0 a v3.65.5) — ATUALIZAÇÃO SEM PERDER DADOS
+- Siga ATUALIZAR_SEM_PERDER_DADOS.txt: backup da pasta data, extraia este zip sobre a pasta do sistema (sobrescrever), Ctrl+F5. A pasta data não é substituída.
+- No primeiro acesso, o sistema cadastra sozinho (uma única vez, sem duplicar) as 51 ferramentas da relação Nexa – Vazante em Ferramentas (categoria "Ferramentas manuais", localização "Nexa – Vazante"). Cópia de segurança: data/ferramentas.antes_nexa_vazante.json. O empréstimo continua sendo feito na tela (assinatura).
+- Novidades acumuladas: Caixa de NFs com CNPJ primeiro, reavaliação automática, leitura de PDF por IA (chave 44 dígitos), aviso ao conferente, fretes (CT-e), boletos, NF para vários PCs com proteções, obra Nexa – Vazante.
+- Layout das telas existentes: sem alteração.
+
 v3.65.4 — Obra "Nexa – Vazante" sempre disponível (Ferramentas, Obras e Romaneio). Planilha de importação das ferramentas da relação de Vazante enviada à parte: Ferramentas → Importar planilha → depois Emprestar (setor Obra → Nexa – Vazante).
 
 v3.65.3 — Proteções na NF para vários pedidos
