@@ -234,7 +234,7 @@ function loc_painel(array $d, array $q = []) {
             $lc = $x['local'] ?: $v['local_atual']; $locais[$lc] = $locais[$lc] ?? ['local' => $lc, 'total' => 0.0, 'mes' => 0.0, 'ativos' => 0, 'custo_dia' => 0.0];
             $locais[$lc]['mes'] += $x['valor'];
         }
-        if ($v['status'] === 'ATIVA') { $locais[$v['local_atual']]['ativos'] = ($locais[$v['local_atual']]['ativos'] ?? 0) + (int)$v['quantidade']; $locais[$v['local_atual']]['custo_dia'] += $c['valor_dia']; }
+        if ($v['status'] === 'ATIVA') { $la = $v['local_atual']; $locais[$la] = $locais[$la] ?? ['local' => $la, 'total' => 0.0, 'mes' => 0.0, 'ativos' => 0, 'custo_dia' => 0.0]; $locais[$la]['ativos'] = ($locais[$la]['ativos'] ?? 0) + (int)$v['quantidade']; $locais[$v['local_atual']]['custo_dia'] += $c['valor_dia']; }
         $f = $v['fornecedor'];
         $forn[$f] = $forn[$f] ?? ['fornecedor' => $f, 'total' => 0.0, 'mes' => 0.0, 'ativas' => 0, 'locacoes' => 0];
         $forn[$f]['total'] += $c['total']; $forn[$f]['mes'] += $c['por_mes'][$mes] ?? 0; $forn[$f]['locacoes']++;

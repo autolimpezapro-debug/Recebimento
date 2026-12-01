@@ -1,3 +1,5 @@
+v3.69.1 - Revisao geral: corrigidos avisos do PHP no painel de Locacoes (local sem custo/total inicializado quando a locacao ativa estava em local novo). Demais modulos sem erros.
+
 v3.69.0 - Rastreios (Terceiros): botao "Ler DACTE (PDF)"
 - Escolha o PDF do DACTE/CT-e (ex.: Azul Cargo): o sistema abre o Novo rastreio ja preenchido (transportadora, codigo = numero operacional, remetente, produto + NF citada, envio, previsao, CT-e/minuta/frete na observacao). Voce confere e salva. Nada e gravado antes de salvar; avisa se o codigo ja existe.
 - Usa pdftotext do servidor; se nao houver, usa a leitura por IA (Gemini). Se nenhuma funcionar, avisa para preencher manualmente.

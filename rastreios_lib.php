@@ -223,7 +223,7 @@ function rtr_cab(string $h): string {
     return '';
 }
 
-/** v3.69.0 — lê um DACTE (CT-e de transporte, PDF) e devolve os campos para pré-preencher o rastreio. Nada é gravado aqui. */
+/** v3.69.1 — lê um DACTE (CT-e de transporte, PDF) e devolve os campos para pré-preencher o rastreio. Nada é gravado aqui. */
 function rtr_texto_pdf(string $bin): string {
     if (!function_exists('shell_exec') || stripos((string)ini_get('disable_functions'), 'shell_exec') !== false) return '';
     $bin0 = trim((string)@shell_exec('command -v pdftotext 2>/dev/null')); if ($bin0 === '') return '';

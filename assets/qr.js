@@ -1,4 +1,4 @@
-/* v3.69.0 — gerador de QR Code (modo byte, correção M, versões 1–10). Sem dependências. window.rdQrMatriz(texto) / window.rdQrSvg(texto) */
+/* v3.69.1 — gerador de QR Code (modo byte, correção M, versões 1–10). Sem dependências. window.rdQrMatriz(texto) / window.rdQrSvg(texto) */
 (function () {
   'use strict';
   // [ec por bloco, nº blocos g1, dados g1, nº blocos g2, dados g2] — nível M
