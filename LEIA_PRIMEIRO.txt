@@ -1,3 +1,8 @@
+v3.70.1 - Trocar a NF por PDF agora relê os dados
+- Ao anexar um PDF de NF (⇧ Anexar NF), o sistema le a nota com a IA e abre a conferencia com numero, serie, chave, emissao, valor e itens da nota NOVA; voce confere e clica em gravar. Antes so fotos eram lidas e os dados da nota antiga permaneciam.
+- Se a IA nao estiver disponivel, abre o formulario avisando que os campos ainda sao os da nota anterior.
+- Pode aparecer o aviso "chave diferente da escaneada": e esperado ao trocar a NF.
+
 v3.70.0 - Estoque > Reposicao: botao "Imprimir lista de reposicao"
 - Botao imprime lista A4 paisagem (data, itens, saldo, saiu nos ultimos 90 dias, cobertura, quantidade a repor, fornecedor, situacao, coluna para anotar PC/qtd comprada e OK). Respeita a busca da tela.
 - A lista agora inclui, alem dos itens no ponto de pedido/minimo, os itens de maior giro com cobertura menor que 30 dias (pelo consumo de 90 dias); sugestao cobre 60 dias. Itens em UN/PC sao arredondados para cima.

@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.70.0');
+define('APP_VERSION', '3.70.1');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -411,7 +411,7 @@ if (is_file(__DIR__ . '/carga_inicial.php') && glob(DATA_DIR . '/carga_inicial/l
     require_once __DIR__ . '/carga_inicial.php';
     rd_carga_locacoes();
 }
-// v3.70.0: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
+// v3.70.1: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json') && !is_file(DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok')) { require_once __DIR__ . '/carga_inicial.php'; rd_carga_ferramentas_nexa(); }
 // v3.28.0: uma única vez — descobre a obra/setor de destino dos pedidos já existentes (PDF + textos)
 // v3.28.0: recuperação pontual de pedidos (arquivos data/carga_inicial/recuperar_pedidos_*.json)
@@ -591,7 +591,7 @@ if (strncmp((string)$action, 'chegadas_', 9) === 0) {
 if (strncmp((string)$action, 'relger_', 7) === 0) {
     require __DIR__.'/relger_api.php';
 }
-// Espelho de NF (v3.70.0).
+// Espelho de NF (v3.70.1).
 if (strncmp((string)$action, 'espelhos_', 9) === 0) {
     require __DIR__.'/espelhos_api.php';
 }

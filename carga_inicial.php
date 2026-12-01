@@ -186,7 +186,7 @@ function rd_recuperar_pedidos(): void {
     }
 }
 
-/** v3.70.0: cadastra (uma única vez) as ferramentas da relação Nexa – Vazante. Só cadastro: o empréstimo exige a assinatura na tela. Nunca duplica nem sobrescreve. */
+/** v3.70.1: cadastra (uma única vez) as ferramentas da relação Nexa – Vazante. Só cadastro: o empréstimo exige a assinatura na tela. Nunca duplica nem sobrescreve. */
 function rd_carga_ferramentas_nexa(): void {
     $arq = DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json';
     $flag = DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok';
