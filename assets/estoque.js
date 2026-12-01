@@ -647,7 +647,7 @@ async function estBuscaExecutar(q, enter) {
     }
   } catch (e) { if (seq === EST_BUSCA_SEQ) { box.hidden = false; box.innerHTML = `<p class="est-busca-vazio">${estHtml(e.message)}</p>`; } }
 }
-/** v3.70.1: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
+/** v3.70.2: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
 function estEscanearSaida() {
   if (typeof rdEscanearBarras !== 'function') return estToast('Leitor de câmera não carregado. Atualize a página (Ctrl+F5).', true);
   rdEscanearBarras({
@@ -1083,7 +1083,7 @@ async function estLoadReposicao() {
   } catch (e) { estEl('estRepBody').innerHTML = `<tr><td colspan="10" class="empty">${estHtml(e.message)}</td></tr>`; }
 }
 
-/* v3.70.1 — imprime a lista de reposição (A4, com colunas para anotar a compra). Respeita o filtro de busca da tela. */
+/* v3.70.2 — imprime a lista de reposição (A4, com colunas para anotar a compra). Respeita o filtro de busca da tela. */
 async function estImprimirReposicao() {
   try { await estLoadReposicao(); } catch (e) { }
   const r = EST_REP; if (!r || !r.itens.length) return estToast ? estToast('Nenhum item para repor.', true) : alert('Nenhum item para repor.');

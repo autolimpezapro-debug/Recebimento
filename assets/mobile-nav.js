@@ -50,7 +50,7 @@
   varrer();
 })();
 
-/* v3.70.1 — barra de atalhos no rodapé. Mostra só módulos que o perfil pode ver (os botões do menu escondidos por permissão ficam de fora). */
+/* v3.70.2 — barra de atalhos no rodapé. Mostra só módulos que o perfil pode ver (os botões do menu escondidos por permissão ficam de fora). */
 (function () {
   if (document.getElementById('rdDock')) return;
   const PREF = [['pedidos', '▤', 'Pedidos'], ['chegadas', '📥', 'Chegadas'], ['estoque', '▦', 'Estoque'], ['contagens', '🧮', 'Inventário'], ['ferramentas', '⚒', 'Ferramentas'], ['obras', '🏗', 'Obras'], ['dashboard', '◫', 'Dashboard']];

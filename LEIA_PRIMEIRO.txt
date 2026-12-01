@@ -1,3 +1,5 @@
+v3.70.2 - Botao "Trocar / anexar NF (PDF ou foto)" direto no bloco "Anexos do pedido" (no topo da gaveta), sem precisar rolar ate o fim.
+
 v3.70.1 - Trocar a NF por PDF agora relê os dados
 - Ao anexar um PDF de NF (⇧ Anexar NF), o sistema le a nota com a IA e abre a conferencia com numero, serie, chave, emissao, valor e itens da nota NOVA; voce confere e clica em gravar. Antes so fotos eram lidas e os dados da nota antiga permaneciam.
 - Se a IA nao estiver disponivel, abre o formulario avisando que os campos ainda sao os da nota anterior.

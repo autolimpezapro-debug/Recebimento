@@ -67,7 +67,7 @@
   .modal-bg:not(.attachment-modal) { z-index: 64; }
 }
 
-/* v3.70.1 — barra de atalhos no rodapé (celular e tablet): os módulos mais usados a um toque */
+/* v3.70.2 — barra de atalhos no rodapé (celular e tablet): os módulos mais usados a um toque */
 .rd-dock { display: none; }
 @media (max-width: 1030px) {
   .rd-dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--nav); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -8px 24px #03081666; }

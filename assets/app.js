@@ -1,7 +1,7 @@
 /* Recebimento Drilling v3.0.0 — conferência por insumo + módulo de estoque */
 'use strict';
 const API='api.php';
-const APP_VERSION='3.70.1';
+const APP_VERSION='3.70.2';
 const notificationClientId='receb_'+Math.random().toString(36).slice(2)+Date.now().toString(36);
 const STATUS=['SIM','PARCIAL','NÃO','EM TRÂNSITO','N/A'];
 const STATUS_NAMES={'SIM':'Recebido','PARCIAL':'Parcial','NÃO':'Não chegou','EM TRÂNSITO':'Em trânsito','N/A':'N/A','':'Sem status'};
@@ -292,7 +292,7 @@ function attachmentGallery(order){
   return `<button class="attachment-tile" type="button" onclick="openAttachmentViewer(${order.pc},${index})" aria-label="Abrir ${html(a.title)}"><span class="attachment-tile-visual">${thumb}</span><span class="attachment-tile-label">${a.tipo==='nf'?'Nota fiscal':`Foto ${a.slot+1}`}</span><span class="attachment-tile-action">Toque para visualizar</span></button>`;
  }).join('');
  const state=order.recebimento_estado==='finalizado'?'Conferência finalizada · anexos disponíveis para consulta.':'Anexos disponíveis para consulta antes e depois da finalização.';
- return `<div class="drawer-group attachment-section"><div class="attachment-section-head"><h3>📎 Anexos do pedido <span class="attachment-count">${list.length}</span></h3><small>${html(state)}</small></div>${list.length?`<div class="attachment-grid">${imgs}</div>`:'<p class="attachment-empty">Nenhuma nota fiscal ou foto anexada a este pedido.</p>'}<p class="inline-hint">Clique em uma foto ou na NF para abrir em tela ampliada. Visualizar não modifica a conferência nem os horários registrados.</p></div>`;
+ return `<div class="drawer-group attachment-section"><div class="attachment-section-head"><h3>📎 Anexos do pedido <span class="attachment-count">${list.length}</span></h3><small>${html(state)}</small></div>${list.length?`<div class="attachment-grid">${imgs}</div>`:'<p class="attachment-empty">Nenhuma nota fiscal ou foto anexada a este pedido.</p>'}<p class="inline-hint">Clique em uma foto ou na NF para abrir em tela ampliada. Visualizar não modifica a conferência nem os horários registrados.</p><div class="photo-actions"><button type="button" class="button ghost small" onclick="startPhotoGal(${order.pc},'nf',0)">⇧ Trocar / anexar NF (PDF ou foto)</button></div></div>`;
 }
 function openAttachmentViewer(pc,index=0){
  const docs=attachmentList(pc);

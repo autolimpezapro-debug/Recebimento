@@ -1356,7 +1356,7 @@ function est_curva_abc(array $db, $de = '', $ate = '') {
 /** Itens abaixo do ponto de pedido com sugestão de compra (até o máximo). */
 function est_reposicao(array $db, int $dias = 90, int $alvoDias = 60, int $alertaDias = 30) {
     $dias = max(15, min(365, $dias)); $alvoDias = max(15, min(180, $alvoDias)); $alertaDias = max(7, min($alvoDias, $alertaDias));
-    // v3.70.1: consumo (saídas) dos últimos $dias dias, por item — lista também os itens de maior giro com cobertura baixa
+    // v3.70.2: consumo (saídas) dos últimos $dias dias, por item — lista também os itens de maior giro com cobertura baixa
     $desde = date('Y-m-d', strtotime("-$dias days")); $cons = [];
     foreach ($db['movimentos'] as $m) {
         if (($m['tipo'] ?? '') !== 'SAIDA' || substr((string)($m['em'] ?? ''), 0, 10) < $desde) continue;
