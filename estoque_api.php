@@ -276,7 +276,7 @@ function est_handle() {
                 usort($rows, fn($a, $b) => strcmp((string)($b['atualizado_em'] ?? ''), (string)($a['atualizado_em'] ?? '')));
                 respond(['ok' => true, 'reservas' => $rows, 'total' => count($rows)]);
             case 'estoque_reposicao':
-                respond(['ok' => true] + est_reposicao(est_read()));
+                respond(['ok' => true] + est_reposicao(est_read(), (int)($_GET['dias'] ?? 90), (int)($_GET['alvo'] ?? 60), (int)($_GET['alerta'] ?? 30)));
             case 'estoque_abc':
                 respond(['ok' => true] + est_curva_abc(est_read(), (string)($_GET['de'] ?? ''), (string)($_GET['ate'] ?? '')));
             case 'estoque_kardex':

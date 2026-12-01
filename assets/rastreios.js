@@ -197,7 +197,7 @@ function rtrRelGerar(F) {
   w.document.open(); w.document.write(html); w.document.close();
 }
 
-/* v3.69.1 — DACTE (CT-e) em PDF → abre o "Novo rastreio" já preenchido para conferir e salvar */
+/* v3.70.0 — DACTE (CT-e) em PDF → abre o "Novo rastreio" já preenchido para conferir e salvar */
 function rtrLerDacte() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
   inp.onchange = async () => {

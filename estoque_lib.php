@@ -1354,27 +1354,44 @@ function est_curva_abc(array $db, $de = '', $ate = '') {
 }
 
 /** Itens abaixo do ponto de pedido com sugestão de compra (até o máximo). */
-function est_reposicao(array $db) {
+function est_reposicao(array $db, int $dias = 90, int $alvoDias = 60, int $alertaDias = 30) {
+    $dias = max(15, min(365, $dias)); $alvoDias = max(15, min(180, $alvoDias)); $alertaDias = max(7, min($alvoDias, $alertaDias));
+    // v3.70.0: consumo (saídas) dos últimos $dias dias, por item — lista também os itens de maior giro com cobertura baixa
+    $desde = date('Y-m-d', strtotime("-$dias days")); $cons = [];
+    foreach ($db['movimentos'] as $m) {
+        if (($m['tipo'] ?? '') !== 'SAIDA' || substr((string)($m['em'] ?? ''), 0, 10) < $desde) continue;
+        $c = (string)($m['codigo'] ?? ''); $cons[$c] = ($cons[$c] ?? 0) + (float)($m['quantidade'] ?? 0);
+    }
     $out = [];
     foreach ($db['itens'] as $code => $it) {
         $v = est_item_view($it);
+        $saldo = (float)$v['saldo'];
         $ponto = (float)($it['ponto_pedido'] ?? 0);
         $min = (float)($it['minimo'] ?? 0);
         $limiar = $ponto > 0 ? $ponto : ($min > 0 ? $min : 0);
-        if ($limiar <= 0) continue;
-        if ((float)$v['saldo'] > $limiar) continue;
         $max = (float)($it['maximo'] ?? 0);
-        $sugerido = $max > 0 ? max(0, round($max - (float)$v['saldo'], 4)) : max(0, round($limiar * 2 - (float)$v['saldo'], 4));
+        $q = (float)($cons[$code] ?? 0); $porDia = $q / $dias;
+        $cob = $porDia > 0 ? ($saldo > 0 ? round($saldo / $porDia, 1) : 0.0) : null;
+        $noPonto = $limiar > 0 && $saldo <= $limiar;
+        $giro = $porDia > 0 && $cob !== null && $cob < $alertaDias;
+        if (!$noPonto && !$giro) continue;
+        if ($noPonto) $sugerido = $max > 0 ? max(0, round($max - $saldo, 4)) : max(0, round($limiar * 2 - $saldo, 4));
+        else $sugerido = max(0, round($porDia * $alvoDias - $saldo, 4));
+        if ($noPonto && $giro) $sugerido = max($sugerido, round($porDia * $alvoDias - $saldo, 4));
+        if (!in_array(strtoupper((string)$v['unidade']), ['KG', 'M', 'ML', 'L', 'LT', 'M2', 'M3', 'G', 'T'], true)) $sugerido = ceil($sugerido - 1e-9);
+        if ($sugerido <= 0) continue;
         $out[] = [
             'codigo' => $code, 'descricao' => $v['descricao'], 'unidade' => $v['unidade'],
             'saldo' => $v['saldo'], 'minimo' => $min, 'ponto_pedido' => $ponto, 'maximo' => $max,
+            'consumo' => round($q, 4), 'cobertura_dias' => $cob,
             'sugerido' => $sugerido, 'fornecedor' => $it['fornecedor_padrao'] ?? '',
             'custo_estimado' => round($sugerido * (float)$v['custo_medio'], 2),
-            'urgencia' => (float)$v['saldo'] <= 0 ? 'ZERADO' : 'ABAIXO DO PONTO',
+            'origem' => $noPonto ? 'PONTO' : 'GIRO',
+            'urgencia' => $saldo <= 0 ? 'ZERADO' : ($noPonto ? 'ABAIXO DO PONTO' : 'COBERTURA BAIXA'),
         ];
     }
-    usort($out, fn($a, $b) => ($a['saldo'] <=> $b['saldo']) ?: strcmp($a['descricao'], $b['descricao']));
-    return ['itens' => $out, 'total' => count($out)];
+    usort($out, fn($a, $b) => (($a['saldo'] <= 0) !== ($b['saldo'] <= 0) ? ($b['saldo'] <= 0 <=> $a['saldo'] <= 0) : (($a['cobertura_dias'] ?? 9999) <=> ($b['cobertura_dias'] ?? 9999))) ?: strcmp($a['descricao'], $b['descricao']));
+    return ['itens' => $out, 'total' => count($out), 'dias' => $dias, 'alvo_dias' => $alvoDias, 'alerta_dias' => $alertaDias];
 }
 
 /** Extrato (kardex) de um item com saldo corrido. */

@@ -647,7 +647,7 @@ async function estBuscaExecutar(q, enter) {
     }
   } catch (e) { if (seq === EST_BUSCA_SEQ) { box.hidden = false; box.innerHTML = `<p class="est-busca-vazio">${estHtml(e.message)}</p>`; } }
 }
-/** v3.69.1: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
+/** v3.70.0: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
 function estEscanearSaida() {
   if (typeof rdEscanearBarras !== 'function') return estToast('Leitor de câmera não carregado. Atualize a página (Ctrl+F5).', true);
   rdEscanearBarras({
@@ -1065,19 +1065,45 @@ async function estCancelarReserva(id) {
 /* Reposição e Curva ABC                                              */
 /* ================================================================== */
 
+let EST_REP = null;
 async function estLoadReposicao() {
   try {
     const r = await estApi('estoque_reposicao');
+    EST_REP = r;
     estEl('estRepBody').innerHTML = r.itens.map(i => `
       <tr><td><strong>${estHtml(i.descricao)}</strong><small class="est-sub"><code>${estHtml(i.codigo)}</code></small></td>
       <td>${estNum(i.saldo)} ${estHtml(i.unidade)}</td><td>${estNum(i.minimo)}</td>
       <td>${estNum(i.ponto_pedido)}</td><td>${estNum(i.maximo)}</td>
+      <td>${estNum(i.consumo)}</td><td>${i.cobertura_dias == null ? '—' : estNum(i.cobertura_dias) + ' d'}</td>
       <td><strong>${estNum(i.sugerido)}</strong></td>
       <td>${estHtml(i.fornecedor || '—')}</td>
       <td><span class="est-badge ${i.urgencia === 'ZERADO' ? 'danger' : 'warn'}">${i.urgencia}</span></td></tr>`).join('')
-      || '<tr><td colspan="8" class="empty">Nenhum item no ponto de pedido. Configure mínimo/ponto de pedido na ficha do item.</td></tr>';
+      || '<tr><td colspan="10" class="empty">Nenhum item no ponto de pedido nem com cobertura baixa. Configure mínimo/ponto de pedido na ficha do item.</td></tr>';
     estFiltrarLinhas('estRepQ', 'estRepBody');
-  } catch (e) { estEl('estRepBody').innerHTML = `<tr><td colspan="8" class="empty">${estHtml(e.message)}</td></tr>`; }
+  } catch (e) { estEl('estRepBody').innerHTML = `<tr><td colspan="10" class="empty">${estHtml(e.message)}</td></tr>`; }
+}
+
+/* v3.70.0 — imprime a lista de reposição (A4, com colunas para anotar a compra). Respeita o filtro de busca da tela. */
+async function estImprimirReposicao() {
+  try { await estLoadReposicao(); } catch (e) { }
+  const r = EST_REP; if (!r || !r.itens.length) return estToast ? estToast('Nenhum item para repor.', true) : alert('Nenhum item para repor.');
+  const q = (estEl('estRepQ')?.value || '').trim().toLowerCase();
+  const itens = r.itens.filter(i => !q || (i.descricao + ' ' + i.codigo + ' ' + (i.fornecedor || '')).toLowerCase().includes(q));
+  const hoje = new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const linhas = itens.map((i, n) => `<tr><td class="c">${n + 1}</td><td><b>${estHtml(i.descricao)}</b><br><small>${estHtml(i.codigo)}</small></td><td class="r">${estNum(i.saldo)} ${estHtml(i.unidade)}</td><td class="r">${estNum(i.consumo)}</td><td class="r">${i.cobertura_dias == null ? '—' : estNum(i.cobertura_dias) + ' d'}</td><td class="r"><b>${estNum(i.sugerido)}</b> ${estHtml(i.unidade)}</td><td>${estHtml(i.fornecedor || '')}</td><td class="${i.urgencia === 'ZERADO' ? 'z' : ''}">${i.urgencia === 'ZERADO' ? 'ZERADO' : i.urgencia === 'ABAIXO DO PONTO' ? 'Abaixo do ponto' : 'Cobertura baixa'}</td><td class="w"></td><td class="c">☐</td></tr>`).join('');
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de reposição</title><style>
+    @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#111;margin:0}
+    h1{font-size:16px;margin:0 0 2px}p{margin:0 0 8px;color:#444}table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #888;padding:4px 5px;vertical-align:top}th{background:#e8edf3;text-align:left;font-size:10px}
+    .r{text-align:right;white-space:nowrap}.c{text-align:center;width:24px}.w{width:90px}.z{color:#b00020;font-weight:700}small{color:#555}
+    tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body>
+    <h1>Lista de reposição de insumos — Drilling do Brasil</h1>
+    <p>${hoje} · ${itens.length} item(ns) · consumo dos últimos ${r.dias} dias · sugestão para cobrir ${r.alvo_dias} dias</p>
+    <table><thead><tr><th>#</th><th>Insumo</th><th>Saldo</th><th>Saiu (${r.dias} d)</th><th>Cobertura</th><th>Repor</th><th>Fornecedor</th><th>Situação</th><th>Qtd. comprada / PC</th><th>OK</th></tr></thead><tbody>${linhas}</tbody></table>
+    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) return alert('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.');
+  w.document.open(); w.document.write(html); w.document.close();
 }
 
 async function estLoadAbc() {
