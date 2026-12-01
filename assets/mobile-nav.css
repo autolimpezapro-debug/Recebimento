@@ -66,3 +66,20 @@
   .drawer { z-index: 62; }
   .modal-bg:not(.attachment-modal) { z-index: 64; }
 }
+
+/* v3.68.0 — barra de atalhos no rodapé (celular e tablet): os módulos mais usados a um toque */
+.rd-dock { display: none; }
+@media (max-width: 1030px) {
+  .rd-dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--nav); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -8px 24px #03081666; }
+  .rd-dock button { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
+  .rd-dock button .dk-ico { font-size: 22px; line-height: 1; }
+  .rd-dock button .dk-txt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rd-dock button.on { color: var(--text); background: var(--card2); box-shadow: inset 0 0 0 1px var(--border); }
+  .rd-dock button.on .dk-ico { color: var(--teal); }
+  .rd-dock button:active { background: var(--card2); }
+  .rd-dock .dk-badge { position: absolute; top: 4px; right: calc(50% - 26px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--red); color: #fff; font-size: 10px; line-height: 17px; text-align: center; }
+  body.tem-dock .content { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  body.tem-dock.dock-off .rd-dock, body.tem-dock.nav-aberto .rd-dock { display: none; }
+  body.tem-dock.dock-off .content { padding-bottom: 20px; }
+}
+@media print { .rd-dock { display: none !important; } }

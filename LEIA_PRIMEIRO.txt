@@ -1,3 +1,9 @@
+v3.68.0 - Barra de atalhos no rodape (celular e tablet) e revisao do PWA
+- Rodape fixo com Pedidos (com contador de novos), Chegadas, Estoque, Inventario e Menu. Mostra so o que o perfil pode ver; marca o modulo ativo; some com o teclado, modais, gaveta e camera abertos.
+- So aparece em telas ate 1030 px (celular/tablet). No computador nada muda.
+- PWA: icones/favicon agora com caminho relativo (funcionam tambem em subpasta); meta mobile-web-app-capable. Manifest, icones, offline e lista de cache conferidos.
+- Depois de subir: feche e abra o app instalado 2x para atualizar o cache.
+
 v3.67.1 - Revisao: gerador de QR validado em todos os tamanhos de SKU (1 a 200 caracteres) e limpeza de codigo. Sem mudanca de layout.
 
 v3.67.0 - QR Code nas etiquetas (junto com o codigo de barras)
