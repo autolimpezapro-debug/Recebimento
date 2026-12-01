@@ -51,7 +51,7 @@ function rtrRender() {
     <section class="rtr-panel"><h3>Por transportadora <small>envios · prazo médio</small></h3><div class="rtr-carr">${pt.map(([t, o]) => `<div><span><i style="background:${rtrCor(t)}"></i>${terH(t)}</span><div class="rtr-track"><i style="width:${100 * o.n / mxt}%;background:${rtrCor(t)}"></i></div><b>${o.n}</b><small>${o.k ? (o.soma / o.k).toFixed(1).replace('.', ',') + ' d' : '—'}${o.ab ? ` · ${o.ab} aberto${o.ab > 1 ? 's' : ''}` : ''}</small></div>`).join('')}</div><small class="rtr-note">Prazo médio considera entregas de até 30 dias.</small></section></div>
   <div class="rtr-bar"><div class="rtr-seg">${sit('ABERTOS', 'Em trânsito', ab.length)}${sit('ATRASADOS', 'Atrasados', at.length)}${sit('ENTREGUES', 'Entregues', ent.length)}${sit('CONFERIR', 'A conferir', conf.length)}${sit('TODOS', 'Todos', L.length)}</div>
     <div class="rtr-tools"><input id="rtrBusca" type="search" placeholder="🔎  Buscar código, fornecedor, PC, produto…" value="${terH(RTR.q)}"><select id="rtrTr"><option value="">Todas as transportadoras</option>${trs}</select><select id="rtrOrd" title="Ordenar"><option value="recentes" ${RTR.ord === 'recentes' ? 'selected' : ''}>Mais recentes</option><option value="antigos" ${RTR.ord === 'antigos' ? 'selected' : ''}>Mais antigos</option><option value="prazo" ${RTR.ord === 'prazo' ? 'selected' : ''}>Maior prazo</option></select>
-    <button class="button ghost" onclick="rtrRelatorio()">📄 Relatório</button><button class="button ghost" onclick="rtrCsv()">⬇ CSV</button>${rtrPode('criar') ? `<button class="button ghost" onclick="rtrImportar()">📋 Importar</button><button class="button primary" onclick="rtrForm()">＋ Novo rastreio</button>` : ''}${rtrPode('admin') ? `<button class="button ghost" onclick="rtrConfig()" title="Configurar">⚙</button>` : ''}</div></div>
+    <button class="button ghost" onclick="rtrRelatorio()">📄 Relatório</button><button class="button ghost" onclick="rtrCsv()">⬇ CSV</button>${rtrPode('criar') ? `<button class="button ghost" onclick="rtrImportar()">📋 Importar</button><button class="button ghost" onclick="rtrLerDacte()" title="Escolha o PDF do DACTE/CT-e: o sistema preenche o rastreio">📄 Ler DACTE (PDF)</button><button class="button primary" onclick="rtrForm()">＋ Novo rastreio</button>` : ''}${rtrPode('admin') ? `<button class="button ghost" onclick="rtrConfig()" title="Configurar">⚙</button>` : ''}</div></div>
   <div id="rtrLista"></div>`;
   rtrEl('rtrBusca').oninput = e => { RTR.q = e.target.value; rtrLista(); };
   rtrEl('rtrTr').onchange = e => { RTR.tr = e.target.value; rtrLista(); };
@@ -195,4 +195,21 @@ function rtrRelGerar(F) {
   <div class="foot">Prazo médio considera entregas de até 30 dias. “No prazo” usa a previsão de entrega quando informada; sem previsão, considera o limite de ${RTR.d.config.prazo_alerta_dias} dias.</div></body></html>`;
   const w = window.open('', '_blank'); if (!w) { terToast('Libere pop-ups para abrir o relatório.', true); return; }
   w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* v3.69.0 — DACTE (CT-e) em PDF → abre o "Novo rastreio" já preenchido para conferir e salvar */
+function rtrLerDacte() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (f.size > 8 * 1048576) return terToast('PDF maior que 8 MB.', true);
+    terToast('Lendo o DACTE…');
+    try {
+      const fd = new FormData(); fd.append('pdf', f);
+      const d = await terApi('rastreios_ler_dacte', { method: 'POST', body: fd });
+      if (d.duplicado) terToast('Atenção: já existe o rastreio ' + d.duplicado + ' com este código.', true);
+      rtrForm(null, d.pre);
+    } catch (e) { terToast(e.message, true); }
+  };
+  inp.click();
 }

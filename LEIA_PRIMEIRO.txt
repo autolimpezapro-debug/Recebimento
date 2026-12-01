@@ -1,3 +1,7 @@
+v3.69.0 - Rastreios (Terceiros): botao "Ler DACTE (PDF)"
+- Escolha o PDF do DACTE/CT-e (ex.: Azul Cargo): o sistema abre o Novo rastreio ja preenchido (transportadora, codigo = numero operacional, remetente, produto + NF citada, envio, previsao, CT-e/minuta/frete na observacao). Voce confere e salva. Nada e gravado antes de salvar; avisa se o codigo ja existe.
+- Usa pdftotext do servidor; se nao houver, usa a leitura por IA (Gemini). Se nenhuma funcionar, avisa para preencher manualmente.
+
 v3.68.0 - Barra de atalhos no rodape (celular e tablet) e revisao do PWA
 - Rodape fixo com Pedidos (com contador de novos), Chegadas, Estoque, Inventario e Menu. Mostra so o que o perfil pode ver; marca o modulo ativo; some com o teclado, modais, gaveta e camera abertos.
 - So aparece em telas ate 1030 px (celular/tablet). No computador nada muda.

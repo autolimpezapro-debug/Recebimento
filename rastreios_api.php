@@ -16,6 +16,11 @@ if ($rtrMet === 'GET') {
     prt_fail('Ação de rastreios inválida', 400);
 }
 if ($rtrMet !== 'POST') prt_fail('Método não permitido', 405);
+if ($action === 'rastreios_ler_dacte') {   // v3.69.0: PDF do DACTE → campos para pré-preencher (não grava)
+    $f = $_FILES['pdf'] ?? null;
+    if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) prt_fail('PDF não recebido.');
+    respond(['ok' => true] + rtr_ler_dacte((string)file_get_contents($f['tmp_name'])));
+}
 $raw = (string)file_get_contents('php://input');
 if (strlen($raw) > 2 * 1024 * 1024) prt_fail('Corpo muito grande', 413);
 $body = json_decode($raw, true);
