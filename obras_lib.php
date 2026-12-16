@@ -17,7 +17,7 @@ const OB_FILE = DATA_DIR . '/obras_envios.json';
 const OB_LOCK = DATA_DIR . '/.obras.lock';
 const OB_DIR  = DATA_DIR . '/obras';
 const OB_MAX_ARQ = 15 * 1024 * 1024;
-const OB_TIPOS = ['NF_REMESSA' => 'NF de remessa', 'ROMANEIO' => 'Romaneio', 'NF_VENDA' => 'NF de venda', 'DECLARACAO' => 'Declaração de conteúdo', 'OUTRO' => 'Outro'];
+const OB_TIPOS = ['NF_REMESSA' => 'NF de remessa', 'ROMANEIO' => 'Romaneio', 'NF_VENDA' => 'NF de venda', 'DECLARACAO' => 'Declaração de conteúdo', 'NF_RETORNO' => 'NF de retorno (emitida por nós)', 'NF_TRANSP' => 'NF / CT-e da transportadora', 'SEM_NF' => 'Sem nota', 'OUTRO' => 'Outro'];
 
 function ob_fail(string $m, int $c = 422) { respond(['ok' => false, 'error' => $m], $c); }
 function ob_now(): string { return date('c'); }
@@ -54,14 +54,16 @@ function ob_obras(array $d): array {
 }
 function ob_envio_view(array $e): array {
     $e['tipo_label'] = OB_TIPOS[$e['tipo'] ?? ''] ?? 'Outro';
+    $e['sentido'] = ($e['sentido'] ?? '') === 'RETORNO' ? 'RETORNO' : 'ENVIO';   // v3.78.1: retorno de obra
     foreach (['notas', 'fotos'] as $k) $e[$k] = array_values(array_map(fn($a, $i) => $a + ['idx' => $i, 'url' => 'api.php?action=obras_arquivo&envio=' . rawurlencode($e['id']) . '&lista=' . $k . '&i=' . $i], $e[$k] ?? [], array_keys($e[$k] ?? [])));
     return $e;
 }
 
 function ob_painel(array $d): array {
-    $obras = ob_obras($d); $cont = [];
+    $obras = ob_obras($d); $cont = []; $ret = [];
     foreach ($d['envios'] as $e) {
         if (!empty($e['excluido'])) continue;
+        if (($e['sentido'] ?? '') === 'RETORNO') { $ret[$e['obra_id']] = ($ret[$e['obra_id']] ?? 0) + 1; continue; }
         $c = &$cont[$e['obra_id']];
         $c['envios'] = ($c['envios'] ?? 0) + 1;
         $c['notas'] = ($c['notas'] ?? 0) + count($e['notas'] ?? []);
@@ -71,7 +73,7 @@ function ob_painel(array $d): array {
         unset($c);
     }
     $lista = [];
-    foreach ($obras as $id => $o) $lista[] = $o + ($cont[$id] ?? []) + ['envios' => 0, 'notas' => 0, 'fotos' => 0, 'valor' => 0, 'ultimo' => null];
+    foreach ($obras as $id => $o) $lista[] = $o + ['retornos' => $ret[$id] ?? 0] + ($cont[$id] ?? []) + ['envios' => 0, 'notas' => 0, 'fotos' => 0, 'valor' => 0, 'ultimo' => null];
     usort($lista, fn($a, $b) => [($b['ultimo'] ?? ''), $a['nome']] <=> [($a['ultimo'] ?? ''), $b['nome']]);
     $t = ['obras_com_envio' => count($cont), 'envios' => array_sum(array_column($cont, 'envios')), 'notas' => array_sum(array_column($cont, 'notas')),
           'fotos' => array_sum(array_column($cont, 'fotos')), 'valor' => round(array_sum(array_column($cont, 'valor')), 2)];
@@ -131,6 +133,7 @@ function ob_relatorio(array $d, string $obraId = '', string $ini = '', string $f
     $ok = fn($dia) => ($ini === '' || $dia >= $ini) && ($fim === '' || $dia <= $fim);
     $rows = [];
     foreach ($d['envios'] as $e) {
+        if (($e['sentido'] ?? '') === 'RETORNO') continue;   // retorno não é material enviado
         if (!empty($e['excluido']) || ($obraId !== '' && $e['obra_id'] !== $obraId) || !$ok((string)($e['data'] ?? ''))) continue;
         $on = $obras[$e['obra_id']]['nome'] ?? $e['obra_id']; $doc = (OB_TIPOS[$e['tipo'] ?? ''] ?? '') . (($e['numero'] ?? '') !== '' ? ' ' . $e['numero'] : '');
         $base = ['data' => (string)$e['data'], 'obra' => $on, 'origem' => 'Envio ' . $e['id'], 'documento' => trim($doc . (!empty($e['pc']) ? ' · PC ' . $e['pc'] : '')), 'os' => '', 'responsavel' => (string)($e['responsavel'] ?? '')];
@@ -280,7 +283,7 @@ function ob_envio_salvar(array &$d, array $in, string $usuario): array {
     $valor = str_replace(',', '.', preg_replace('/\.(?=\d{3}(\D|$))/', '', (string)($in['valor'] ?? '')));
     $e = array_merge($e, [
         'obra_id' => $oid, 'obra_nome' => $obras[$oid]['nome'], 'data' => $data,
-        'tipo' => isset(OB_TIPOS[$in['tipo'] ?? '']) ? $in['tipo'] : 'NF_REMESSA',
+        'tipo' => isset(OB_TIPOS[$in['tipo'] ?? '']) ? $in['tipo'] : (($in['sentido'] ?? '') === 'RETORNO' ? 'NF_RETORNO' : 'NF_REMESSA'),
         'numero' => ob_str($in['numero'] ?? '', 40), 'valor' => is_numeric($valor) ? round((float)$valor, 2) : 0,
         'transporte' => ob_str($in['transporte'] ?? '', 120), 'responsavel' => ob_str($in['responsavel'] ?? '', 120),
         'itens' => mb_substr(trim((string)($in['itens'] ?? '')), 0, 4000), 'observacao' => ob_str($in['observacao'] ?? '', 600),
@@ -309,6 +312,14 @@ function ob_envio_salvar(array &$d, array $in, string $usuario): array {
             $e['fotos_pc_copiadas'][] = $rel;
         }
     }
+    // v3.78.1: RETORNO de obra (máquinas, equipamentos e materiais que voltam) — pode não ter envio anterior registrado
+    $e['sentido'] = ($in['sentido'] ?? ($e['sentido'] ?? '')) === 'RETORNO' ? 'RETORNO' : 'ENVIO';
+    if ($e['sentido'] === 'RETORNO') {
+        $ref = ob_str($in['envio_ref'] ?? '', 30);
+        if ($ref !== '' && (!isset($d['envios'][$ref]) || ($d['envios'][$ref]['sentido'] ?? 'ENVIO') === 'RETORNO' || $ref === $id)) ob_fail('Envio original ' . $ref . ' não encontrado.');
+        $e['envio_ref'] = $ref; $e['sem_historico'] = ($ref === '');
+        $e['emitida_por'] = in_array($in['emitida_por'] ?? '', ['NOSSA', 'TRANSPORTADORA', 'CLIENTE', 'SEM'], true) ? $in['emitida_por'] : 'SEM';
+    } else { unset($e['envio_ref'], $e['sem_historico'], $e['emitida_por']); }
     $e['historico'][] = ['em' => ob_now(), 'por' => $usuario, 'acao' => count($e['historico']) ? 'editado' : 'criado'];
     $r = ob_envio_view($e); unset($e);
     return $r;

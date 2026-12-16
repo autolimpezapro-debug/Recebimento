@@ -47,8 +47,8 @@ function obRenderObra() {
   const d = OB.dados, o = d.obra, s = d.sistema;
   const valor = d.envios.reduce((a, e) => a + (e.valor || 0), 0);
   obEl('obDetalhe').innerHTML = `<div class="ob-head"><div><h2>${obH(o.nome)}</h2><small>${obH(o.cidade || '')}</small></div>
-      ${obPode('criar') ? `<button class="button primary small" onclick="obNovoEnvio('${obH(o.id)}')">＋ Novo envio para esta obra</button>` : ''}</div>
-    <div class="ob-mini"><span><b>${d.envios.length}</b> envios</span><span><b>${d.envios.reduce((a, e) => a + e.notas.length, 0)}</b> notas</span><span><b>${d.envios.reduce((a, e) => a + e.fotos.length, 0)}</b> fotos</span>${valor ? `<span><b>${obR(valor)}</b> em notas</span>` : ''}</div>
+      ${obPode('criar') ? `<span><button class="button ghost small" onclick="obNovoEnvio('${obH(o.id)}','','RETORNO')">↩ Registrar retorno</button> <button class="button primary small" onclick="obNovoEnvio('${obH(o.id)}')">＋ Novo envio para esta obra</button></span>` : ''}</div>
+    <div class="ob-mini"><span><b>${d.envios.filter(e => e.sentido !== 'RETORNO').length}</b> envios</span>${d.envios.some(e => e.sentido === 'RETORNO') ? `<span><b>${d.envios.filter(e => e.sentido === 'RETORNO').length}</b> retornos</span>` : ''}<span><b>${d.envios.reduce((a, e) => a + e.notas.length, 0)}</b> notas</span><span><b>${d.envios.reduce((a, e) => a + e.fotos.length, 0)}</b> fotos</span>${valor ? `<span><b>${obR(valor)}</b> em notas</span>` : ''}</div>
     <div class="imp-filtros"><button class="est-tab ${OB.aba === 'envios' ? 'active' : ''}" onclick="OB.aba='envios';obRenderObra()">Envios (${d.envios.length})</button>
       <button class="est-tab ${OB.aba === 'sistema' ? 'active' : ''}" onclick="OB.aba='sistema';obRenderObra()">Registrado no sistema (${s.estoque.length + s.ferramentas.length + s.locacoes.length})</button></div>
     ${OB.aba === 'envios' ? obRenderEnvios(d) : obRenderSistema(s, d.chaves)}`;
@@ -59,9 +59,9 @@ function obThumb(a, envId, lista) {
     ${obPode('editar') ? `<button type="button" class="ob-thumb-x" title="Remover" onclick="event.preventDefault();event.stopPropagation();obRemoverArquivo('${obH(envId)}','${lista}',${a.idx})">✕</button>` : ''}</a>`;
 }
 function obRenderEnvios(d) {
-  if (!d.envios.length) return `<div class="ob-vazio"><span>📦</span><strong>Nenhum envio registrado para esta obra</strong><small>Clique em "Novo envio" e anexe a nota e as fotos.</small></div>`;
+  if (!d.envios.length) return `<div class="ob-vazio"><span>📦</span><strong>Nenhum envio registrado para esta obra</strong><small>Clique em "Novo envio" (ou "Registrar retorno") e anexe a nota e as fotos.</small></div>`;
   return d.envios.map(e => `<article class="ob-envio">
-    <div class="ob-envio-top"><div><span class="ob-data">${obD(e.data)}</span> <span class="est-badge">${obH(e.tipo_label)}${e.numero ? ' ' + obH(e.numero) : ''}</span>${e.pc ? ` <span class="est-badge">PC ${obH(e.pc)}</span>` : ''}${e.remessa_ref ? ` <span class="est-badge" title="Materiais vieram desta remessa">Remessa ${obH(e.remessa_ref)}</span>` : ''}${e.valor ? ` <b>${obR(e.valor)}</b>` : ''}
+    <div class="ob-envio-top"><div><span class="ob-data">${obD(e.data)}</span> ${e.sentido === 'RETORNO' ? `<span class="est-badge" style="background:#1f3a2e;color:#7ee2b0">↩ RETORNO</span>${e.sem_historico ? ' <span class="est-badge" title="Não há envio anterior registrado no sistema">sem histórico de envio</span>' : ` <span class="est-badge" title="Retorno do envio original">do envio ${obH(e.envio_ref)}</span>`}` : ''} <span class="est-badge">${obH(e.tipo_label)}${e.numero ? ' ' + obH(e.numero) : ''}</span>${e.pc ? ` <span class="est-badge">PC ${obH(e.pc)}</span>` : ''}${e.remessa_ref ? ` <span class="est-badge" title="Materiais vieram desta remessa">Remessa ${obH(e.remessa_ref)}</span>` : ''}${e.valor ? ` <b>${obR(e.valor)}</b>` : ''}
       <small class="est-sub">${obH(e.id)}${e.transporte ? ' · ' + obH(e.transporte) : ''}${e.responsavel ? ' · resp. ' + obH(e.responsavel) : ''} · lançado por ${obH(e.criado_por)}</small></div>
       <div class="ob-envio-acoes">${obPode('criar') ? `<button class="button ghost small" onclick="obNovoEnvio('${obH(e.obra_id)}','${obH(e.id)}')">Editar / anexar</button>` : ''}${obPode('aprovar') ? `<button class="button ghost small" onclick="obExcluir('${obH(e.id)}')">Excluir</button>` : ''}</div></div>
     ${e.itens ? `<pre class="ob-itens">${obH(e.itens)}</pre>` : ''}${e.observacao ? `<p class="ob-obs">${obH(e.observacao)}</p>` : ''}
@@ -93,30 +93,35 @@ async function obEnviarArquivo(envio, lista, file) {
   const fd = new FormData(); fd.append('envio', envio); fd.append('lista', lista); fd.append('arquivo', await obComprimir(file), file.name);
   return obFetch('obras_arquivo_enviar', { method: 'POST', body: fd });
 }
-function obNovoEnvio(obraId, envioId) {
+function obNovoEnvio(obraId, envioId, sentidoNovo) {
   if (!OB.painel) return obToast('Carregando obras…', true);
   const e = envioId ? OB.dados.envios.find(x => x.id === envioId) : null;
+  const ret = (e ? e.sentido : sentidoNovo) === 'RETORNO';   // v3.78.1: retorno de obra
+  const origens = (OB.dados && OB.dados.envios ? OB.dados.envios : []).filter(x => x.sentido !== 'RETORNO' && x.obra_id === (e ? e.obra_id : obraId));
   const hoje = new Date().toISOString().slice(0, 10);
   const bg = document.createElement('div'); bg.className = 'modal-bg on';
-  bg.innerHTML = `<div class="modal ob-modal"><div class="modal-head"><h2>${e ? 'Editar envio ' + obH(e.id) : 'Novo envio de material'}</h2><button class="icon-btn" data-x>✕</button></div>
+  bg.innerHTML = `<div class="modal ob-modal"><div class="modal-head"><h2>${e ? 'Editar ' + (ret ? 'retorno ' : 'envio ') + obH(e.id) : ret ? 'Retorno de material / equipamento' : 'Novo envio de material'}</h2><button class="icon-btn" data-x>✕</button></div>
     <form class="modal-body ob-form">
+      ${ret ? `<input type="hidden" name="sentido" value="RETORNO">
+      <label class="full">Quem emitiu a nota do retorno?<select name="emitida_por">${[['NOSSA', 'Nós (nota de retorno)'], ['TRANSPORTADORA', 'A transportadora'], ['CLIENTE', 'A obra / cliente'], ['SEM', 'Veio sem nota']].map(([k, v]) => `<option value="${k}" ${(e ? e.emitida_por : 'NOSSA') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="full">Envio original <small>— opcional: se não escolher, fica "sem histórico de envio" (nada se perde)</small><select name="envio_ref"><option value="">Não sei / não há envio registrado</option>${origens.map(x => `<option value="${obH(x.id)}" ${e && e.envio_ref === x.id ? 'selected' : ''}>${obH(x.id)} · ${obD(x.data)}${x.numero ? ' · nota ' + obH(x.numero) : ''}${x.itens ? ' · ' + obH(x.itens.split('\n')[0].slice(0, 40)) : ''}</option>`).join('')}</select></label>` : ''}
       <label class="full">Obra *<select name="obra_id" required><option value="">Escolha a obra…</option>${OB.painel.obras.map(o => `<option value="${obH(o.id)}" ${(e ? e.obra_id : obraId) === o.id ? 'selected' : ''}>${obH(o.nome)}${o.cidade ? ' — ' + obH(o.cidade) : ''}</option>`).join('')}</select></label>
       <div class="full ob-pc"><label>Pedido de compra (PC) <small>— opcional: digite o número para trazer os dados</small>
           <span class="ob-pc-linha"><input data-pcnum inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ex.: 1000" value="${e && e.pc ? obH(e.pc) : ''}"><button type="button" class="button ghost small" data-pcbuscar>Buscar PC</button><button type="button" class="button ghost small" data-pclimpar hidden>Remover PC</button></span></label>
         <div class="ob-pc-box" data-pcbox hidden></div></div>
-      <label>Data do envio *<input name="data" type="date" required value="${obH(e ? e.data : hoje)}"></label>
-      <label>Documento<select name="tipo">${Object.entries(OB.painel.tipos).map(([k, v]) => `<option value="${k}" ${(e ? e.tipo : 'NF_REMESSA') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>${ret ? 'Data do retorno *' : 'Data do envio *'}<input name="data" type="date" required value="${obH(e ? e.data : hoje)}"></label>
+      <label>Documento<select name="tipo">${Object.entries(OB.painel.tipos).map(([k, v]) => `<option value="${k}" ${(e ? e.tipo : ret ? 'NF_RETORNO' : 'NF_REMESSA') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Número da nota / romaneio<input name="numero" value="${obH(e ? e.numero : '')}" placeholder="Ex.: 13685"></label>
       <label>Valor da nota (R$)<input name="valor" inputmode="decimal" value="${e && e.valor ? obH(String(e.valor).replace('.', ',')) : ''}" placeholder="opcional"></label>
       <div class="full ob-rem"><span class="ob-rem-linha"><button type="button" class="button ghost small" data-rembuscar>🔎 Buscar remessa pelo número acima</button><button type="button" class="button ghost small" data-remlimpar hidden>Limpar remessa</button><small class="muted">traz todos os materiais da remessa (nota emitida no Espelho de NF, ou ROM-0001 do romaneio)</small></span><div class="ob-pc-box" data-rembox hidden></div></div>
       <label>Transporte<input name="transporte" value="${obH(e ? e.transporte : '')}" placeholder="Ex.: caminhão próprio, transportadora X, placa…"></label>
-      <label>Responsável pelo envio<input name="responsavel" value="${obH(e ? e.responsavel : '')}"></label>
-      <label class="full">Materiais enviados (um por linha)<textarea name="itens" rows="4" placeholder="Ex.:&#10;20 SC POLÍMERO GMUD&#10;2 UN CAÇAMBA Ø1300">${obH(e ? e.itens : '')}</textarea></label>
+      <label>${ret ? 'Quem recebeu' : 'Responsável pelo envio'}<input name="responsavel" value="${obH(e ? e.responsavel : '')}"></label>
+      <label class="full">${ret ? 'Materiais / equipamentos que voltaram (um por linha, com o estado: ok, avariado, sujo…)' : 'Materiais enviados (um por linha)'}<textarea name="itens" rows="4" placeholder="Ex.:&#10;20 SC POLÍMERO GMUD&#10;2 UN CAÇAMBA Ø1300">${obH(e ? e.itens : '')}</textarea></label>
       <label class="full">Observação<input name="observacao" value="${obH(e ? e.observacao : '')}"></label>
       <div class="full ob-up"><div><h5>📄 Notas (PDF ou foto)</h5><label class="ob-drop"><input type="file" data-lista="notas" accept="application/pdf,image/*" multiple hidden><span>＋ Anexar nota</span><small>PDF, JPG ou PNG · até 15 MB cada</small></label><ul data-fila="notas"></ul>${e ? `<div class="ob-thumbs">${e.notas.map(a => obThumb(a, e.id, 'notas')).join('')}</div>` : ''}</div>
         <div><h5>📷 Fotos do material / carregamento</h5><label class="ob-drop"><input type="file" data-lista="fotos" accept="image/*" multiple hidden><span>＋ Adicionar fotos</span><small>Câmera ou galeria · várias de uma vez</small></label><ul data-fila="fotos"></ul>${e ? `<div class="ob-thumbs">${e.fotos.map(a => obThumb(a, e.id, 'fotos')).join('')}</div>` : ''}</div></div>
       <p class="ob-nota full" data-status></p>
-      <div class="modal-actions full"><button type="button" class="button ghost" data-x>Cancelar</button><button class="button primary" type="submit">Salvar envio</button></div>
+      <div class="modal-actions full"><button type="button" class="button ghost" data-x>Cancelar</button><button class="button primary" type="submit">${ret ? 'Salvar retorno' : 'Salvar envio'}</button></div>
     </form></div>`;
   document.body.appendChild(bg);
   const fila = { notas: [], fotos: [] };

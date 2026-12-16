@@ -50,6 +50,7 @@ function prtRender() {
     <div class="imp-kpi ${k.sem_nf ? 'warn' : ''}"><span>Recebidos sem NF</span><strong>${k.sem_nf}</strong><small>pedido recebido sem número de NF</small></div>`;
   if (PRT.aba === 'novo') return prtRenderNovo();
   if (PRT.aba === 'protocolos') return prtRenderLista();
+  if (PRT.aba === 'tempo') return prtRenderTempo();
   return prtRenderSemNf();
 }
 
@@ -77,7 +78,7 @@ function prtTabela() {
     ? '<div class="empty">Nenhuma NF pendente de protocolo. Todas as notas dos pedidos recebidos já estão em algum protocolo.</div>'
     : `<div class="prt-scroll"><table class="orders-table prt-tab"><thead><tr><th class="prt-ck"><input type="checkbox" ${todos ? 'checked' : ''} onchange="prtMarcarTodos(this.checked)" aria-label="Selecionar todos"></th><th>NF / série</th><th>Pedido (PC)</th><th>Fornecedor</th><th>Emissão</th><th>Recebido em</th><th>Valor</th></tr></thead>
       <tbody>${L.map(c => { const k = prtKey(c); return `<tr class="${PRT.sel.has(k) ? 'prt-on' : ''}" onclick="prtToggle('${prtH(k).replace(/'/g, '&#39;')}')"><td class="prt-ck"><input type="checkbox" ${PRT.sel.has(k) ? 'checked' : ''} tabindex="-1"></td>
-        <td data-l="NF"><b>${prtH(c.numeroNF)}</b>${c.serieNF ? ` <small class="muted">s.${prtH(c.serieNF)}</small>` : ''}</td><td data-l="Pedido">${prtH(c.pc)}</td><td data-l="Fornecedor">${prtH(c.fornecedor)}</td>
+        <td data-l="NF"><b>${prtH(c.numeroNF)}</b>${c.serieNF ? ` <small class="muted">s.${prtH(c.serieNF)}</small>` : ''}</td><td data-l="Pedido">${prtH(c.pc_exib || c.pc)}${c.consolidada ? ' <small class="muted" title="Uma NF cobrindo vários pedidos">NF única</small>' : ''}</td><td data-l="Fornecedor">${prtH(c.fornecedor)}</td>
         <td data-l="Emissão">${prtD(c.emissaoNF)}</td><td data-l="Recebido em">${prtD(c.data)}</td><td data-l="Valor">${prtNum(c.valorNF) ? prtR(prtNum(c.valorNF)) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Nada com esse filtro.</td></tr>'}</tbody></table></div>`;
   prtBarra();
 }
@@ -112,7 +113,7 @@ function prtGerar() {
   bg.querySelector('[data-ok]').onclick = async function () {
     this.disabled = true;
     try {
-      const r = await prtPost('protocolos_criar', { destinatario: prtVal(bg, 'destinatario'), obs: prtVal(bg, 'obs'), linhas: sel.map(c => ({ pc: c.pc })) });
+      const r = await prtPost('protocolos_criar', { destinatario: prtVal(bg, 'destinatario'), obs: prtVal(bg, 'obs'), linhas: sel.map(c => ({ pc: c.pc, numeroNF: c.numeroNF, serieNF: c.serieNF || '' })) });
       bg.remove(); PRT.sel.clear(); prtToast(`Protocolo ${r.protocolo.id} gerado`);
       PRT.aba = 'protocolos'; document.querySelectorAll('[data-prt-aba]').forEach(b => b.classList.toggle('active', b.dataset.prtAba === 'protocolos'));
       await protocolosInit(); prtPronto(r.protocolo, r.email);
@@ -146,7 +147,7 @@ function prtCard(p) {
     <p class="muted">${prtD(p.criado_em)} · ${prtH(p.criado_por)} → <b>${prtH(p.destinatario)}</b> · ${p.qtd_nfs} NF(s)${p.total_valor ? ' · ' + prtR(p.total_valor) : ''}${p.recebido_por ? ' · recebido por <b>' + prtH(p.recebido_por) + '</b>' : ''}${p.entregue_em ? ' em ' + prtD(p.entregue_em) : ''}</p></div>
     <div class="prt-acoes">${p.status !== 'CANCELADO' ? `<button class="button ghost" onclick="prtImprimir('${p.id}')">🖨 Imprimir</button><a class="button ghost" href="api.php?action=protocolos_pdf&id=${encodeURIComponent(p.id)}" download>⬇ Baixar PDF</a><a class="button ghost" href="api.php?action=protocolos_csv&id=${encodeURIComponent(p.id)}" download>⬇ Excel (CSV)</a>` : ''}${prtAcoes(p)}</div></div>
     <details class="prt-det"><summary>Ver as ${p.qtd_nfs} nota(s)</summary><div class="prt-scroll"><table class="orders-table"><thead><tr><th>NF</th><th>PC</th><th>Fornecedor</th><th>Emissão</th><th>Valor</th></tr></thead><tbody>
-      ${p.linhas.map(l => `<tr><td><b>${prtH(l.numeroNF)}</b>${l.serieNF ? ' <small class="muted">s.' + prtH(l.serieNF) + '</small>' : ''}</td><td>${prtH(l.pc)}</td><td>${prtH(l.fornecedor)}</td><td>${prtD(l.emissaoNF)}</td><td>${prtNum(l.valorNF) ? prtR(prtNum(l.valorNF)) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      ${p.linhas.map(l => `<tr><td><b>${prtH(l.numeroNF)}</b>${l.serieNF ? ' <small class="muted">s.' + prtH(l.serieNF) + '</small>' : ''}</td><td>${prtH(l.pc_exib || l.pc)}</td><td>${prtH(l.fornecedor)}</td><td>${prtD(l.emissaoNF)}</td><td>${prtNum(l.valorNF) ? prtR(prtNum(l.valorNF)) : '—'}</td></tr>`).join('')}</tbody></table></div>
       ${p.obs ? `<p class="muted"><b>Obs.:</b> ${prtH(p.obs)}</p>` : ''}${p.motivo_cancelamento ? `<p class="muted"><b>Cancelado:</b> ${prtH(p.motivo_cancelamento)}</p>` : ''}
       ${p.assinatura_digital ? `<div class="prt-digi"><svg viewBox="0 0 600 200" class="prt-sigsvg"><path d="${prtTracoD(p.assinatura_digital.tracos)}" fill="none" stroke="#0b1f5c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>✍ Assinado digitalmente</b> por ${prtH(p.assinatura_digital.nome)}${p.assinatura_digital.cargo ? ' (' + prtH(p.assinatura_digital.cargo) + ')' : ''}<br><span class="muted">${prtD(p.assinatura_digital.em)} ${prtH(String(p.assinatura_digital.em).slice(11, 16))} · código ${prtH(p.assinatura_digital.codigo)}</span></div></div>` : ''}
       <div class="prt-docs">${(p.documentos || []).map(a => `<a href="${prtH(a.url)}" target="_blank" rel="noopener">📎 ${prtH(a.nome)}</a> <a href="${prtH(a.url)}&baixar=1" class="muted">baixar</a>`).join(' · ') || '<span class="muted">Nenhuma via assinada anexada.</span>'}</div>
@@ -269,4 +270,27 @@ function prtConfigEmail() {
       bg.remove(); prtToast('Configuração salva.');
     } catch (e) { prtToast(e.message, true); this.disabled = false; }
   };
+}
+
+
+/* ---------- v3.78.1: tempo de liberação das NFs (chegada → entrega ao Financeiro) ---------- */
+PRT.tIni = PRT.tIni || ''; PRT.tFim = PRT.tFim || ''; PRT.tSo = PRT.tSo || '';
+const prtDt = v => v ? v.split('-').reverse().join('/') : '—';
+async function prtRenderTempo() {
+  const el = prtEl('prtConteudo');
+  el.innerHTML = '<div class="empty">Calculando…</div>';
+  let t; try { t = await prtApi('protocolos_tempos', { query: { ini: PRT.tIni, fim: PRT.tFim } }); } catch (e) { el.innerHTML = `<div class="empty">${prtH(e.message)}</div>`; return; }
+  const r = t.resumo, linhas = t.linhas.filter(l => !PRT.tSo || (PRT.tSo === 'aberto' ? l.em_aberto : !l.em_aberto));
+  const n = v => v === null || v === undefined ? '—' : String(v).replace('.', ',');
+  el.innerHTML = `<div class="imp-kpis prt-kpis">
+      <div class="imp-kpi ok"><span>Média até entregar</span><strong>${n(r.media_dias_entregues)} dias</strong><small>${r.entregues} NF(s) entregues · máximo ${n(r.maximo_dias_entregues)} dias</small></div>
+      <div class="imp-kpi ${r.em_aberto ? 'warn' : 'ok'}"><span>Ainda no almoxarifado</span><strong>${r.em_aberto}</strong><small>média ${n(r.media_dias_em_aberto)} dias · máximo ${n(r.maximo_dias_em_aberto)} dias</small></div></div>
+    <div class="loc-filtros prt-filtros"><label class="prt-data">Chegada de <input type="date" value="${PRT.tIni}" onchange="PRT.tIni=this.value;prtRenderTempo()"></label>
+      <label class="prt-data">até <input type="date" value="${PRT.tFim}" onchange="PRT.tFim=this.value;prtRenderTempo()"></label>
+      <select onchange="PRT.tSo=this.value;prtRenderTempo()"><option value="">Todas</option><option value="aberto" ${PRT.tSo === 'aberto' ? 'selected' : ''}>Só as que ainda estão no almoxarifado</option><option value="entregue" ${PRT.tSo === 'entregue' ? 'selected' : ''}>Só as entregues</option></select>
+      <a class="button ghost small" href="api.php?action=protocolos_tempos&csv=1&ini=${encodeURIComponent(PRT.tIni)}&fim=${encodeURIComponent(PRT.tFim)}">⬇ CSV</a></div>
+    <div class="table-wrap"><table class="est-tabela"><thead><tr><th>NF</th><th>PC</th><th>Fornecedor</th><th>NF recebida</th><th>Chegada</th><th>Protocolo</th><th>Entregue</th><th>Dias no almoxarifado</th><th>Situação</th></tr></thead><tbody>
+    ${linhas.map(l => `<tr><td><b>${prtH(l.nf)}</b>${l.serie ? ' / s.' + prtH(l.serie) : ''}</td><td>${prtH(l.pc)}</td><td>${prtH(l.fornecedor)}</td><td>${prtDt(l.nf_recebida_em)}</td><td title="${prtH(l.chegada_fonte)}">${prtDt(l.chegada)}</td><td>${prtH(l.protocolo) || '—'}</td><td>${prtDt(l.entregue_em)}</td>
+      <td><b>${l.dias_almoxarifado}</b>${l.em_aberto ? ' <small>(até hoje)</small>' : ''}</td><td>${prtH(l.situacao)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Nenhuma NF no período.</td></tr>'}</tbody></table></div>
+    <p class="muted"><small>Chegada = início do recebimento do pedido (material e nota físicos); se não houver, a data em que a NF entrou na Caixa de NFs. Entrega = data de entrega do protocolo ao Financeiro. Sem entrega, os dias contam até hoje.</small></p>`;
 }

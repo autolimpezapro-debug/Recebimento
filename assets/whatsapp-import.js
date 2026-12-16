@@ -67,6 +67,9 @@ function waImportChoose(){waImportInputMode='zip';document.getElementById('waImp
 function waPdfChoose(){waImportInputMode='pdf';document.getElementById('waPdfFile').click()}
 function waPdfFileChanged(){
  const f=document.getElementById('waPdfFile').files[0];
+ if(f&&/\.zip$/i.test(f.name)){ /* ZIP escolhido no seletor de PDF: manda para o fluxo do ZIP (limite 1 GB) */
+  try{const dt=new DataTransfer();dt.items.add(f);document.getElementById('waImportFile').files=dt.files;document.getElementById('waPdfFile').value='';waImportFileChanged();waImportText('Era um ZIP: segui pelo envio de ZIP. Clique em Analisar pedidos.');return;}catch(e){waImportText('Este é um ZIP. Use o botão "Escolher ZIP" acima.',true);document.getElementById('waImportPreviewBtn').disabled=true;return;}
+ }
  if(f){waImportInputMode='pdf';document.getElementById('waImportFile').value='';document.getElementById('waImportFileLabel').textContent='Nenhum ZIP selecionado';}
  document.getElementById('waPdfFileLabel').textContent=f?f.name:'Nenhum PDF selecionado';
  document.getElementById('waImportPreviewBtn').disabled=!f||f.size>30*1024*1024;
@@ -90,7 +93,7 @@ async function waImportPreview(){
   // v3.14.0: envio em partes (até 1 GB); o servidor só lê o arquivo e o apaga depois da prévia.
   const upId=await rdUploadGrande(file,{headers:waImportProtectedHeaders(),progresso:(p,a,t)=>{btn.textContent=`Enviando… ${p}%`;waImportText(`Enviando ${rdTamanho(a)} de ${rdTamanho(t)}. Não feche esta página.`);}});
   btn.textContent='Analisando PDFs…';waImportText('Arquivo recebido. Lendo os pedidos — o arquivo não fica salvo no servidor.');
-  const fd=new FormData();fd.append('upload_id',upId);
+  const fd=new FormData();fd.append('upload_id',upId);const ehZip=file.name.toLowerCase().endsWith('.zip');if(ehZip)fd.append('manter','1');
   const result=await api('whatsapp_import_preview',{method:'POST',headers:waImportProtectedHeaders(),body:fd});
   waImportState={token:result.token,formato:result.formato||waImportInputMode,rows:result.pedidos,selected:new Set(result.pedidos.filter(p=>['novo','completar'].includes(p.estado)).map(p=>p.pc)),totals:result.totais,avisos:result.avisos};
   waAvisoIniciar(result);
@@ -100,6 +103,11 @@ async function waImportPreview(){
   document.getElementById('waImportWarnings').innerHTML=avisos?`<details open><summary>${avisos} PDF(s) n\u00e3o import\u00e1veis \u2014 ver detalhes</summary><div class="wa-import-warnings">${result.avisos.map(w=>`<p><strong>${html(w.pdf)}</strong> \u2014 ${html(w.erro)} <button type="button" class="button ghost small" onclick="waManualDe(${Number(w.pc)||0})">+ Lan\u00e7ar PC manualmente</button></p>`).join('')}</div><p style="font-size:12px;color:#b5c7dd">Nenhum desses PDFs foi gravado. Lance o pedido manualmente e a confer\u00eancia segue normal.</p></details>`:'';
   waImportRender();
   waImportText(`Prévia concluída. ${pedidos} PCs identificados. Confirme somente os pedidos selecionados.`);
+  if(ehZip&&typeof wdAnalisarUp==='function'){
+   btn.textContent='Lendo NFs, CT-es e boletos…';waImportText(`Pedidos prontos (${pedidos} PCs). Agora lendo NFs, CT-es e boletos do mesmo ZIP…`);
+   try{await wdAnalisarUp(upId,null);waImportText(`Prévia concluída: ${pedidos} PCs para confirmar (acima) e NFs/CT-es/boletos para gravar (logo abaixo). NADA foi gravado ainda.`);document.getElementById('wdPanel').scrollIntoView({block:'nearest'})}
+   catch(e){wdMsg('Pedidos analisados, mas não foi possível ler NF/CT-e/boleto: '+(e.message||'erro'),true)}
+  }
  }catch(error){waImportHandleError(error);waImportText(error.message||'Falha ao analisar o ZIP.',true);}
  finally{btn.disabled=false;btn.textContent='Analisar pedidos';}
 }

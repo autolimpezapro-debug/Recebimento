@@ -647,7 +647,7 @@ async function estBuscaExecutar(q, enter) {
     }
   } catch (e) { if (seq === EST_BUSCA_SEQ) { box.hidden = false; box.innerHTML = `<p class="est-busca-vazio">${estHtml(e.message)}</p>`; } }
 }
-/** v3.70.2: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
+/** v3.78.1: câmera na busca da saída — lê o código de barras da etiqueta (SKU) e já deixa o item na lista de baixa. */
 function estEscanearSaida() {
   if (typeof rdEscanearBarras !== 'function') return estToast('Leitor de câmera não carregado. Atualize a página (Ctrl+F5).', true);
   rdEscanearBarras({
@@ -828,7 +828,7 @@ function estSaidaSetorMudou() {
   estEl('estSaidaObraOutraBox').hidden = !outra;
   estEl('estSaidaObraOutra').required = outra;
 }
-const EST_SETOR_NOME = { OBRA: 'Obra', DEPOSITO: 'Depósito', CALDEIRARIA: 'Caldeiraria', MANUTENCAO: 'Manutenção', EXPEDICAO: 'Expedição', LOGISTICA: 'Logística', ADM: 'ADM' };
+const EST_SETOR_NOME = { OBRA: 'Obra', DEPOSITO: 'Depósito', CALDEIRARIA: 'Caldeiraria', MANUTENCAO: 'Manutenção', VEICULOS: 'Manutenção de veículos', EXPEDICAO: 'Expedição', LOGISTICA: 'Logística', ADM: 'ADM' };
 function estSaidaDestino() {
   const sc = estEl('estSaidaSetor').value, ov = estEl('estSaidaObra').value;
   if (!sc) return null;
@@ -1020,7 +1020,17 @@ async function estAplicarContagem() {
     estToast('Contagem aplicada: ' + r.ajustados + ' ajuste(s)');
     estFecharInv();
     estLoadInventarios(); estLoadDashboard(); estLoadItens(); estLoadMovimentos();
-  } catch (e) { estToast('Não foi possível aplicar: ' + e.message, true); }
+  } catch (e) {
+    if (/sem contagem/.test(e.message || '') && confirm(e.message.replace(/ Conte todos.*/, '') + '\n\nAplicar SÓ os itens que você contou? Os demais ficam como estão.')) {
+      try {
+        const r = await estPost('estoque_inventario_aplicar', { id: EST_INV.id, parcial: true });
+        estToast('Contagem aplicada só nos itens contados: ' + r.ajustados + ' ajuste(s)');
+        estFecharInv(); estLoadInventarios(); estLoadDashboard(); estLoadItens(); estLoadMovimentos();
+      } catch (e2) { estToast('Não foi possível aplicar: ' + e2.message, true); }
+      return;
+    }
+    estToast('Não foi possível aplicar: ' + e.message, true);
+  }
 }
 
 /* ================================================================== */
@@ -1083,7 +1093,7 @@ async function estLoadReposicao() {
   } catch (e) { estEl('estRepBody').innerHTML = `<tr><td colspan="10" class="empty">${estHtml(e.message)}</td></tr>`; }
 }
 
-/* v3.70.2 — imprime a lista de reposição (A4, com colunas para anotar a compra). Respeita o filtro de busca da tela. */
+/* v3.78.1 — imprime a lista de reposição (A4, com colunas para anotar a compra). Respeita o filtro de busca da tela. */
 async function estImprimirReposicao() {
   try { await estLoadReposicao(); } catch (e) { }
   const r = EST_REP; if (!r || !r.itens.length) return estToast ? estToast('Nenhum item para repor.', true) : alert('Nenhum item para repor.');
@@ -1351,7 +1361,22 @@ async function estDupAbrir() {
   estEl('estDupModal').classList.add('on');
   const b = estEl('estDupBody'); b.innerHTML = '<p class="muted">Procurando cadastros parecidos…</p>';
   try { EST_DUP.pares = (await estApi('estoque_duplicados')).pares || []; estDupRender(); }
-  catch (e) { b.innerHTML = `<p class="muted">${estHtml(e.message)}</p>`; }
+  catch (e) { b.innerHTML = `<p class="muted">${estHtml(e.message)}</p>`; return; }
+  try { const o = await estApi('estoque_oleos_bd'); if ((o.itens || []).length || (o.ignorados || []).length) b.insertAdjacentHTML('afterbegin', estOleosBdHtml(o)); } catch (e) {}
+}
+/* v3.78.1 — óleos em litro → balde (BD) */
+function estOleosBdHtml(o) {
+  const L = o.itens || [], I = o.ignorados || [];
+  return `<div class="est-dup-par" id="estOleosBd"><b>Óleos controlados em litros → balde (BD)</b>
+    <p class="muted">${L.length ? `1 BD = ${o.fator} L. Converte saldo, custo e todo o histórico de entradas/saídas (o valor em R$ não muda). Faz backup antes.` : 'Nenhum óleo em litros para converter.'}</p>
+    ${L.length ? `<table class="orders-table"><thead><tr><th>Código</th><th>Óleo</th><th>Saldo hoje</th><th>Vira</th><th>Custo hoje</th><th>Vira</th></tr></thead><tbody>${L.map(i => `<tr><td>${estHtml(i.codigo)}</td><td>${estHtml(i.descricao)}</td><td>${estNum(i.saldo)} ${estHtml(i.unidade)}</td><td>${estNum(i.saldo_bd)} BD</td><td>R$ ${estNum(i.custo_medio)}/${estHtml(i.unidade)}</td><td>R$ ${estNum(i.custo_bd)}/BD</td></tr>`).join('')}</tbody></table>
+    <div class="est-dup-acao"><button class="button primary" onclick="estOleosBdAplicar(${L.length})">Converter ${L.length} óleo(s) para BD</button></div>` : ''}
+    ${I.length ? `<p class="muted">Não convertidos (balde de outro tamanho): ${I.map(i => estHtml(i.codigo + ' ' + i.descricao + ' — ' + i.motivo)).join('; ')}</p>` : ''}</div>`;
+}
+async function estOleosBdAplicar(n) {
+  if (!confirm(`Converter ${n} óleo(s) de litro para balde (BD, 1 BD = 20 L)?\n\nSaldo, custo e todo o histórico desses itens serão convertidos. Um backup é gravado em data/estoque/ antes.`)) return;
+  try { const r = await estPost('estoque_oleos_bd_aplicar', {}); estToast(`Convertido: ${r.itens} item(ns), ${r.movimentos} movimento(s). Backup: ${r.backup}`); estDupAbrir(); if (typeof estLoad === 'function') estLoad(); }
+  catch (e) { estToast(e.message, true); }
 }
 function estDupCard(it, manter) {
   return `<div class="est-dup-it${manter ? ' manter' : ''}"><b>${estHtml(it.codigo)}</b>${it.provisorio ? ' <small>(criado sem código SAP)</small>' : ''}<br>${estHtml(it.descricao)}<br><small>Saldo ${estNum(it.saldo)} ${estHtml(it.unidade)}${it.reservado ? ' · reservado ' + estNum(it.reservado) : ''}</small></div>`;

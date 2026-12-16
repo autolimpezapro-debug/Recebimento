@@ -8,6 +8,16 @@ function keyFromText(raw){const txt=String(raw||'');const combined=txt.match(/(?
 function $nf(id){return document.getElementById(id)}
 function setNfNotice(msg){$nf('nfMessages').textContent=msg||''}
 function showNFPreview(pc,info,source='MANUAL',xmlFile=null,message=''){
+ {const ex=items.find(x=>x.pc===pc)||{},nova=String(info?.chaveNF||'').replace(/\D/g,''),atual=String(ex.chaveNF||'');
+  if(nova.length===44&&atual.length===44&&nova!==atual){
+   const ja=(ex.nfs_adicionais||[]).some(x=>x.chave===nova);
+   const num=String(Number(nova.slice(25,34)));
+   if(ja){toast('A NF '+num+' já está neste pedido.');return}
+   if(confirm('Este pedido já tem a NF '+(ex.numeroNF||atual.slice(25,34).replace(/^0+/,''))+'.\n\nOK = adicionar a NF '+num+' como SEGUNDA NF deste pedido (a primeira continua).\nCancelar = continuar e substituir a primeira.')){
+    savePatch(pc,{nfs_adicionais:[...(ex.nfs_adicionais||[]).map(x=>({chave:x.chave,valor:x.valor})),{chave:nova,valor:Number(info.valorNF)||0}]}).then(()=>{toast('NF '+num+' adicionada ao pedido '+pc+'.');if(typeof closeNFPreview==='function')closeNFPreview()}).catch(()=>{});
+    return;
+   }
+  }}
  nfCurrent=pc;nfSource=source;nfXMLFile=xmlFile;
  const existing=items.find(x=>x.pc===pc)||{};
  const data={...info};

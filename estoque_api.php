@@ -212,6 +212,8 @@ function est_handle() {
             case 'estoque_obras':
                 require_once __DIR__ . '/rd_obras.php';
                 respond(['ok' => true, 'obras' => rd_obras_lista(), 'setores' => RD_SETORES]);
+            case 'estoque_oleos_bd':   // v3.78.1
+                require_once __DIR__ . '/oleos_bd_lib.php'; respond(['ok' => true] + obd_plano(est_read()));
             case 'estoque_duplicados':   // v3.57.0
                 require_once __DIR__ . '/duplicados_lib.php'; respond(['ok' => true, 'pares' => dup_sugestoes(est_read())]);
             case 'estoque_itens':
@@ -417,6 +419,13 @@ function est_handle() {
                 est_write($db);
                 return $r;
 
+            case 'estoque_oleos_bd_aplicar':   // v3.78.1: óleos em litro → BD (balde), com backup
+                require_once __DIR__ . '/oleos_bd_lib.php';
+                $r = obd_aplicar($db, $user);
+                est_write($db);
+                est_log_event('estoque', 'Óleos convertidos para BD: ' . $r['itens'] . ' item(ns), ' . $r['movimentos'] . ' movimento(s). Backup ' . $r['backup']);
+                return $r;
+
             case 'estoque_duplicado_ignorar':   // v3.57.0: "são itens diferentes"
                 require_once __DIR__ . '/duplicados_lib.php';
                 dup_ignorar($db, (string)($body['a'] ?? ''), (string)($body['b'] ?? ''), $user);
@@ -540,7 +549,7 @@ function est_handle() {
                 return ['inventario' => $inv];
 
             case 'estoque_inventario_aplicar':
-                $r = est_inventario_aplicar($db, (string)($body['id'] ?? ''), $user);
+                $r = est_inventario_aplicar($db, (string)($body['id'] ?? ''), $user, !empty($body['parcial']));
                 est_write($db);
                 est_log_event('estoque', 'Contagem ' . $r['inventario']['id'] . ' aplicada (' . $r['ajustados'] . ' ajuste(s))');
                 return $r;
@@ -586,14 +595,14 @@ function est_handle() {
 function est_export_csv(array $db, $tipo) {
     $lines = [];
     if ($tipo === 'movimentos') {
-        $lines[] = ['ID', 'DATA/HORA', 'TIPO', 'CÓDIGO', 'DESCRIÇÃO', 'UNIDADE', 'QUANTIDADE', 'SALDO ANTERIOR', 'SALDO POSTERIOR', 'PC', 'DOCUMENTO', 'NF', 'FORNECEDOR', 'SETOR', 'SOLICITANTE', 'OS', 'EQUIPAMENTO APLICADO', 'USUÁRIO', 'OBSERVAÇÃO'];
+        $lines[] = ['ID', 'DATA/HORA', 'TIPO', 'CÓDIGO', 'DESCRIÇÃO', 'UNIDADE', 'QUANTIDADE', 'SALDO ANTERIOR', 'SALDO POSTERIOR', 'PC', 'DOCUMENTO', 'NF', 'FORNECEDOR', 'SETOR', 'CÓDIGO SAP DO SETOR', 'SOLICITANTE', 'OS', 'EQUIPAMENTO APLICADO', 'USUÁRIO', 'OBSERVAÇÃO'];
         foreach ($db['movimentos'] as $m) {
             $it = $db['itens'][$m['codigo']] ?? [];
             $lines[] = [$m['id'], $m['em'], EST_MOV_TIPOS[$m['tipo']] ?? $m['tipo'], $m['codigo'],
                 $it['descricao'] ?? ($m['descricao_origem'] ?? ''), $it['unidade'] ?? 'UN',
                 est_num($m['quantidade']), est_num($m['saldo_anterior'] ?? 0), est_num($m['saldo_posterior'] ?? 0),
                 $m['pc'] ?? '', $m['documento'] ?? '', $m['numero_nf'] ?? '', $m['fornecedor'] ?? '',
-                $m['setor'] ?? '', $m['solicitante'] ?? '', $m['os'] ?? '', $m['equipamento'] ?? '', $m['usuario'] ?? '', $m['observacao'] ?? ($m['motivo'] ?? '')];
+                $m['setor'] ?? '', ($m['setor_sap'] ?? '') !== '' ? $m['setor_sap'] : rd_setor_sap($m['setor_codigo'] ?? '', (string)($m['setor'] ?? '')), $m['solicitante'] ?? '', $m['os'] ?? '', $m['equipamento'] ?? '', $m['usuario'] ?? '', $m['observacao'] ?? ($m['motivo'] ?? '')];
         }
     } elseif ($tipo === 'entradas') {
         $lines[] = ['ENTRADA', 'PC', 'FORNECEDOR', 'NF', 'STATUS', 'CRIADO EM', 'RECEBIDO EM', 'LINHA', 'CÓDIGO', 'DESCRIÇÃO', 'UN', 'QTD PEDIDA', 'QTD CONFERIDA', 'QTD RECEBIDA', 'PENDENTE', 'DIVERGÊNCIA'];

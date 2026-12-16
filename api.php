@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.70.2');
+define('APP_VERSION', '3.78.1');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -212,6 +212,7 @@ function normalize_item($row) {
         'primeira_confirmacao_em' => $row['primeira_confirmacao_em'] ?? ($row['recebimento_finalizado_em']??null),
         'obs' => $row['obs'] ?? '',
         'chaveNF' => $row['chaveNF'] ?? '',
+        'nfs_adicionais' => is_array($row['nfs_adicionais'] ?? null) ? array_values($row['nfs_adicionais']) : [],
         'fotoNF' => $row['fotoNF'] ?? '',
         'fotosProdutos' => $fotos,
         'nfResumo' => $row['nfResumo'] ?? '',
@@ -244,6 +245,17 @@ function normalize_item($row) {
         'obra_id'=>mb_substr((string)($row['obra_id'] ?? ''), 0, 60),
         'obra'=>mb_substr((string)($row['obra'] ?? ''), 0, 120),
         'destino_origem'=>in_array($row['destino_origem'] ?? '', ['auto', 'manual'], true) ? $row['destino_origem'] : '',
+        // v3.78.1: pagamento do PC (lido do PDF; cartão/data editáveis)
+        'pagamento_cond'=>mb_substr((string)($row['pagamento_cond'] ?? ''), 0, 80),
+        'pagamento_forma'=>in_array($row['pagamento_forma'] ?? '', ['cartao','avista','prazo','outro'], true) ? $row['pagamento_forma'] : '',
+        'pagamento_parcelas'=>max(0, min(48, (int)($row['pagamento_parcelas'] ?? 0))),
+        'valor_pc'=>isset($row['valor_pc']) && $row['valor_pc'] !== '' && $row['valor_pc'] !== null ? round((float)$row['valor_pc'], 2) : null,
+        'data_pc'=>preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($row['data_pc'] ?? '')) ? (string)$row['data_pc'] : '',
+        'cartao'=>mb_substr(trim((string)($row['cartao'] ?? '')), 0, 40),
+        'cartao_data'=>preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($row['cartao_data'] ?? '')) ? (string)$row['cartao_data'] : '',
+        'pagamento_origem'=>in_array($row['pagamento_origem'] ?? '', ['pdf','manual','nf'], true) ? $row['pagamento_origem'] : '',
+        'pagamento_previsto'=>mb_substr((string)($row['pagamento_previsto'] ?? ''), 0, 120), 'pagamento_nf'=>mb_substr((string)($row['pagamento_nf'] ?? ''), 0, 240),
+        'pagamento_diverge'=>!empty($row['pagamento_diverge']), 'pagamento_confirmado'=>!empty($row['pagamento_confirmado']),
         'finalidade_pc'=>mb_substr((string)($row['finalidade_pc'] ?? ''), 0, 200),
         'observacoes_pc'=>mb_substr((string)($row['observacoes_pc'] ?? ''), 0, 600),
         // v3.32.0: OS e equipamento lidos do pedido de compra (origem: texto | ia | manual). Opcionais — pedidos antigos ficam vazios.
@@ -411,7 +423,7 @@ if (is_file(__DIR__ . '/carga_inicial.php') && glob(DATA_DIR . '/carga_inicial/l
     require_once __DIR__ . '/carga_inicial.php';
     rd_carga_locacoes();
 }
-// v3.70.2: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
+// v3.78.1: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json') && !is_file(DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok')) { require_once __DIR__ . '/carga_inicial.php'; rd_carga_ferramentas_nexa(); }
 // v3.28.0: uma única vez — descobre a obra/setor de destino dos pedidos já existentes (PDF + textos)
 // v3.28.0: recuperação pontual de pedidos (arquivos data/carga_inicial/recuperar_pedidos_*.json)
@@ -527,6 +539,7 @@ if ($action === 'notify_heartbeat') {
         rd_liberar_cliente();
         try { require_once __DIR__ . '/alertas_lib.php'; alt_tick(); } catch (Throwable $e) {}
         try { require_once __DIR__ . '/locacoes_lib.php'; require_once __DIR__ . '/locacoes_alertas_lib.php'; lal_tick(); } catch (Throwable $e) {}
+        try { require_once __DIR__ . '/vencimentos_lib.php'; vcm_tick(); } catch (Throwable $e) {}
         try { require_once __DIR__ . '/relger_envio_lib.php'; rge_tick(); } catch (Throwable $e) {}   // v3.58.1: envio diário das saídas
         try { if (is_file(DATA_DIR . '/nfmail_config.json')) { require_once __DIR__ . '/nfmail_lib.php'; nfm_tick(); } } catch (Throwable $e) { error_log('Caixa de NFs: ' . $e->getMessage()); }   // v3.59.0
         // v3.51.3: escoa pushes pendentes (tentativas que falharam) mesmo sem cron.
@@ -563,6 +576,9 @@ if (strncmp((string)$action, 'etiquetas_', 10) === 0) {
 if (strncmp((string)$action, 'obras_', 6) === 0 && $action !== 'obras_lista') {
     require __DIR__.'/obras_api.php';
 }
+if ($action === 'biblioteca_dados') {   // v3.78.1 — Biblioteca técnica (só consulta)
+    require __DIR__.'/biblioteca_api.php';
+}
 if (strncmp((string)$action, 'locacoes_', 9) === 0) {
     require __DIR__.'/locacoes_api.php';
 }
@@ -591,7 +607,7 @@ if (strncmp((string)$action, 'chegadas_', 9) === 0) {
 if (strncmp((string)$action, 'relger_', 7) === 0) {
     require __DIR__.'/relger_api.php';
 }
-// Espelho de NF (v3.70.2).
+// Espelho de NF (v3.78.1).
 if (strncmp((string)$action, 'espelhos_', 9) === 0) {
     require __DIR__.'/espelhos_api.php';
 }
@@ -634,6 +650,17 @@ if ($action === 'nf_ler_danfe') {   // v3.28.0: leitura da DANFE pela IA (não g
     if (empty($itL['chaveNF']) && preg_match('/^\d{44}$/', (string)($b['chave'] ?? ''))) $itL['chaveNF'] = $b['chave'];
     try { respond(['ok' => true] + rd_nf_ler_danfe($itL)); }
     catch (Throwable $e) { respond(['ok' => false, 'error' => $e->getMessage()], 422); }
+}
+if (in_array($action,['vcm_lista','vcm_pago'],true)) {
+    require_once __DIR__ . '/vencimentos_lib.php';
+    if ($action === 'vcm_lista') respond(['ok'=>true,'itens'=>array_values(array_filter(vcm_itens(), fn($i)=>!$i['antigo'])),'desde'=>vcm_estado()['desde']]);
+    $p = json_decode(file_get_contents('php://input'), true) ?: [];
+    try { vcm_marcar((string)($p['chave'] ?? ''), !empty($p['pago'])); } catch (RuntimeException $e) { respond(['ok'=>false,'error'=>$e->getMessage()], 404); }
+    respond(['ok'=>true]);
+}
+if (in_array($action,['wa_docs_analisar','wa_docs_confirmar','wa_docs_boletos','wa_docs_boleto_pago','wa_docs_boleto_excluir'],true)) {
+    imp_authorize_action();
+    require __DIR__.'/whatsapp_docs_api.php';
 }
 if (in_array($action,['whatsapp_import_preview','whatsapp_import_confirm','gemini_status','gemini_config','gemini_teste'],true)) {
     imp_authorize_action();
@@ -730,7 +757,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_SERVER['HTTP_ORIGIN'])) {
 // O arquivo JSON é compartilhado entre operadores. Serializar gravações evita
 // perda de atualização quando duas requisições PHP chegam ao mesmo tempo.
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
-    && in_array($action, ['save', 'upload_photo', 'upload_xml', 'remove_photo', 'start_receipt', 'finish_receipt', 'correct_partial', 'admin_corrigir_recebimento', 'pc_renumerar', 'pc_create', 'pc_devolucao', 'pc_destino', 'pc_avisar'], true)) {
+    && in_array($action, ['save', 'upload_photo', 'upload_xml', 'remove_photo', 'start_receipt', 'finish_receipt', 'correct_partial', 'admin_corrigir_recebimento', 'pc_renumerar', 'pc_create', 'pc_devolucao', 'pc_destino', 'pc_pagamento', 'pc_avisar'], true)) {
     $lockFile = @fopen(DATA_DIR . '/.write.lock', 'c');
     if (!$lockFile || !flock($lockFile, LOCK_EX)) {
         respond(['ok' => false, 'error' => 'Não foi possível bloquear os dados para gravação'], 503);
@@ -1148,6 +1175,18 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($item);
       }
     }
+    if ($idx >= 0 && array_key_exists('nfs_adicionais', $input)) {   // v3.78.1: 2ª, 3ª... NF do mesmo pedido (lida por QR/chave), sem apagar a 1ª
+        if (!is_array($input['nfs_adicionais']) || count($input['nfs_adicionais']) > 10) respond(['ok'=>false,'error'=>'Lista de NFs adicionais inválida'],422);
+        $lista = []; $vistos = [(string)($items[$idx]['chaveNF'] ?? '') => true];
+        foreach ($input['nfs_adicionais'] as $x) {
+            $ch = preg_replace('/\D/', '', (string)(is_array($x) ? ($x['chave'] ?? '') : $x));
+            if (!preg_match('/^\d{44}$/', $ch)) respond(['ok'=>false,'error'=>'Chave de NF adicional deve conter 44 dígitos'],422);
+            if (isset($vistos[$ch])) continue; $vistos[$ch] = true;
+            $v = is_array($x) ? (float)($x['valor'] ?? 0) : 0;
+            $lista[] = ['chave'=>$ch,'numero'=>ltrim(substr($ch,25,9),'0'),'serie'=>(string)(int)substr($ch,22,3),'cnpj'=>substr($ch,6,14),'emissao'=>'20'.substr($ch,2,2).'-'.substr($ch,4,2).'-01','valor'=>$v>0?round($v,2):0];
+        }
+        if (json_encode($items[$idx]['nfs_adicionais'] ?? []) !== json_encode($lista)) { $items[$idx]['nfs_adicionais'] = $lista; $changed[] = 'nfs_adicionais'; }
+    }
     if ($idx >= 0) {
         foreach ($fields as $field) {
             if (array_key_exists($field, $input)) {
@@ -1451,6 +1490,64 @@ if ($action === 'pc_destino' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     mark_action($items[$idx], 'Destino do pedido: ' . (rd_destino_rotulo($items[$idx]) ?: 'sem destino'));
     write_items($items);
     respond(['ok'=>true,'item'=>normalize_item($items[$idx])]);
+}
+if ($action === 'pc_pagamento' && $_SERVER['REQUEST_METHOD'] === 'POST') {   // v3.78.1
+    $input = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($input)) respond(['ok'=>false,'error'=>'Dados inválidos'],400);
+    $items = read_items(); $idx = find_index($items, (int)($input['pc'] ?? 0));
+    if ($idx < 0) respond(['ok'=>false,'error'=>'PC não encontrado'],404);
+    $forma = (string)($input['forma'] ?? '');
+    if (!in_array($forma, ['', 'cartao', 'avista', 'prazo', 'outro'], true)) respond(['ok'=>false,'error'=>'Forma de pagamento inválida'],422);
+    $par = max(0, min(48, (int)($input['parcelas'] ?? 0))); if ($forma === 'cartao' && $par < 1) $par = 1;
+    $val = $input['valor'] ?? null; if (is_string($val)) $val = str_contains($val, ',') ? str_replace(',', '.', str_replace('.', '', $val)) : $val;
+    $val = ($val === null || $val === '') ? null : round((float)$val, 2); if ($val !== null && ($val < 0 || $val > 100000000)) respond(['ok'=>false,'error'=>'Valor inválido'],422);
+    $dta = (string)($input['cartao_data'] ?? ''); if ($dta !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dta)) respond(['ok'=>false,'error'=>'Data inválida'],422);
+    $it = &$items[$idx];
+    $it['pagamento_forma'] = $forma; $it['pagamento_parcelas'] = $forma === 'cartao' ? $par : 0; $it['valor_pc'] = $val;
+    $it['pagamento_cond'] = trim((string)($input['cond'] ?? '')) !== '' ? mb_substr(trim((string)$input['cond']), 0, 80) : ($forma === 'cartao' ? 'CARTAO ' . $par . 'X' : ($it['pagamento_cond'] ?? ''));
+    $it['cartao'] = $forma === 'cartao' ? mb_substr(trim((string)($input['cartao'] ?? '')), 0, 40) : ''; $it['cartao_data'] = $forma === 'cartao' ? $dta : '';
+    $it['pagamento_origem'] = 'manual'; $it['pagamento_diverge'] = false;
+    mark_action($it, 'Pagamento do pedido: ' . ($forma === 'cartao' ? 'cartão ' . $par . 'x' : ($forma ?: 'não informado')));
+    unset($it); write_items($items);
+    respond(['ok'=>true,'item'=>normalize_item($items[$idx])]);
+}
+// v3.78.1 — lê "Condições de pagamento" e "Valor Total" dos PDFs de PC já guardados (só preenche quem ainda não tem; não mexe no que foi marcado à mão)
+if ($action === 'pagamentos_ler_pdfs' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/whatsapp_import_lib.php';
+    $items = read_items(); $n = 0; $sem = 0;
+    foreach ($items as &$it) {
+        if (($it['pagamento_origem'] ?? '') === 'manual' || (($it['pagamento_forma'] ?? '') !== '' && ($it['data_pc'] ?? '') !== '')) continue;
+        $pdfs = glob(DATA_DIR . '/order_pdfs/pc_' . (int)$it['pc'] . '_*.pdf') ?: [];
+        if (!$pdfs) { $sem++; continue; }
+        try { $r = wa_pc_from_pdf((string)file_get_contents($pdfs[0]), basename($pdfs[0])); } catch (Throwable $e) { continue; }
+        if (!empty($r['error']) || ($r['pagamento_forma'] ?? '') === '') continue;
+        foreach (['pagamento_cond','pagamento_forma','pagamento_parcelas','valor_pc','data_pc'] as $k) $it[$k] = $r[$k]; $it['pagamento_origem'] = 'pdf'; $n++;
+    }
+    unset($it); if ($n) write_items($items);
+    // v3.78.1: confere também com as NFs já vinculadas (duplicata/forma de pagamento da nota)
+    $nfr = ['corrigidos'=>0,'confirmados'=>0,'avisos'=>0]; try { require_once __DIR__ . '/nfmail_lib.php'; $nfr = nfm_pagamento_reavaliar(); } catch (Throwable $e) {}
+    respond(['ok'=>true,'lidos'=>$n,'sem_pdf'=>$sem,'total'=>count($items)] + $nfr);
+}
+// v3.78.1 — compras no cartão por período (data do PC = importação/chegada; filtra por cartao_data quando existir)
+if ($action === 'compras_cartao') {
+    $de = (string)($_GET['de'] ?? ''); $ate = (string)($_GET['ate'] ?? ''); $out = [];
+    // v3.78.1: NF também da Caixa de NFs (e-mail/WhatsApp) vinculada ao PC, quando o pedido não tem o número digitado
+    $nfPc = []; try { require_once __DIR__ . '/nfmail_lib.php'; foreach (nfm_read()['notas'] as $n) if (!empty($n['pc']) && empty($n['cancelada']) && (string)($n['numero'] ?? '') !== '') $nfPc[(int)$n['pc']][] = ltrim((string)$n['numero'], '0'); } catch (Throwable $e) {}
+    $corrigidos = [];
+    foreach (read_items() as $it) {
+        if (($it['pagamento_forma'] ?? '') !== 'cartao') {
+            if (str_starts_with((string)($it['pagamento_previsto'] ?? ''), 'cartao|') && ($it['pagamento_origem'] ?? '') === 'nf') $corrigidos[] = ['pc'=>(int)$it['pc'],'fornecedor'=>(string)($it['fornecedor'] ?? ''),'real'=>(string)($it['pagamento_forma'] ?? ''),'motivo'=>(string)($it['pagamento_nf'] ?? '')];
+            continue;
+        }
+        $d = (string)($it['cartao_data'] ?? '') !== '' ? (string)$it['cartao_data'] : ((string)($it['data_pc'] ?? '') !== '' ? (string)$it['data_pc'] : substr((string)($it['importacao_em'] ?? ''), 0, 10));
+        if ($de !== '' && $d !== '' && $d < $de) continue; if ($ate !== '' && $d !== '' && $d > $ate) continue;
+        $its = array_map(fn($x) => trim((string)($x['descricao'] ?? '')), array_values((array)($it['insumos'] ?? [])));
+        $out[] = ['pc'=>(int)$it['pc'],'data'=>$d,'fornecedor'=>(string)($it['fornecedor'] ?? ''),'parcelas'=>(int)($it['pagamento_parcelas'] ?? 1),'valor'=>$it['valor_pc'] ?? null,
+            'cartao'=>(string)($it['cartao'] ?? ''),'destino'=>(string)($it['destino_setor'] ?? ''),'finalidade'=>(string)($it['finalidade_pc'] ?? ''),'solicitante'=>(string)($it['solicitante'] ?? ''),
+            'confirmado'=>!empty($it['pagamento_confirmado']) || ($it['pagamento_origem'] ?? '') === 'manual','aviso_nf'=>!empty($it['pagamento_diverge']) ? (string)($it['pagamento_nf'] ?? '') : '','nf'=>trim((string)($it['numeroNF'] ?? '')) !== '' ? (string)$it['numeroNF'] : implode("\n", array_unique($nfPc[(int)$it['pc']] ?? [])),'itens'=>implode('; ', array_slice($its, 0, 4)) . (count($its) > 4 ? ' (+' . (count($its) - 4) . ')' : '')];
+    }
+    usort($out, fn($a, $b) => strcmp($a['data'], $b['data']) ?: $a['pc'] <=> $b['pc']);
+    respond(['ok'=>true,'compras'=>$out,'corrigidos'=>$corrigidos]);
 }
 // ---------------------------------------------------------------------------------------------
 // v3.29.0 — QUEM RECEBE O E-MAIL "SEU PEDIDO CHEGOU"

@@ -1,0 +1,1256 @@
+{
+  "identificacao": "Padrão utilizado",
+  "documento": {
+    "titulo": "Relação Equipamentos x Óleos",
+    "aba": "Matriz resumo"
+  },
+  "categorias": [
+    {
+      "id": "lub-cat-01",
+      "ordem": 1,
+      "nome": "Líquido de arrefecimento",
+      "classe": "fluido"
+    },
+    {
+      "id": "lub-cat-02",
+      "ordem": 2,
+      "nome": "Óleo da caixa rotativa",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-03",
+      "ordem": 3,
+      "nome": "Óleo de engrenagens / outros redutores",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-04",
+      "ordem": 4,
+      "nome": "Óleo sistema de embreagem",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-05",
+      "ordem": 5,
+      "nome": "Óleo da direção hidráulica",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-06",
+      "ordem": 6,
+      "nome": "Óleo de motor",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-07",
+      "ordem": 7,
+      "nome": "Óleo do compressor motor ou AC?",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-08",
+      "ordem": 8,
+      "nome": "Óleo hidráulico",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-09",
+      "ordem": 9,
+      "nome": "Óleo redutor de giro",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-10",
+      "ordem": 10,
+      "nome": "Óleo redutor de guincho",
+      "classe": "lubrificante"
+    },
+    {
+      "id": "lub-cat-11",
+      "ordem": 11,
+      "nome": "Óleo redutores translação/comandos finais",
+      "classe": "lubrificante"
+    }
+  ],
+  "equipamentos": [
+    {
+      "id": "eq-cp02",
+      "codigo": "CP02",
+      "ordem": 1,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-04",
+          "categoria": "Óleo sistema de embreagem",
+          "especificacao": "ÓLEO DOT4"
+        },
+        {
+          "categoriaId": "lub-cat-05",
+          "categoria": "Óleo da direção hidráulica",
+          "especificacao": "ÓLEO ATF"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-cp05",
+      "codigo": "CP05",
+      "ordem": 2,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 140 /  ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-04",
+          "categoria": "Óleo sistema de embreagem",
+          "especificacao": "ÓLEO DOT4"
+        },
+        {
+          "categoriaId": "lub-cat-05",
+          "categoria": "Óleo da direção hidráulica",
+          "especificacao": "ÓLEO ATF"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-150-01",
+      "codigo": "EE-150.01",
+      "ordem": 3,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-150-03",
+      "codigo": "EE-150.03",
+      "ordem": 4,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-180-01",
+      "codigo": "EE-180.01",
+      "ordem": 5,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 680"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68 / OLEO ISO VG 680"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 90 GL4 / ÓLEO 85W140"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-220-01",
+      "codigo": "EE-220.01",
+      "ordem": 6,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-220-02",
+      "codigo": "EE-220.02",
+      "ordem": 7,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-250-01",
+      "codigo": "EE-250.01",
+      "ordem": 8,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-dr100",
+      "codigo": "EE-DR100",
+      "ordem": 9,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 80W90 / ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-mbg-24",
+      "codigo": "EE-MBG.24",
+      "ordem": 10,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220 / ÓLEO VG 150"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO ISO VG 68 / ÓLEO VG 150"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO 85W90"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sd25-01",
+      "codigo": "EE-SD25.01",
+      "ordem": 11,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sd25-02",
+      "codigo": "EE-SD25.02",
+      "ordem": 12,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sd26-01",
+      "codigo": "EE-SD26.01",
+      "ordem": 13,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sd26-02",
+      "codigo": "EE-SD26.02",
+      "ordem": 14,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO VG 46 MOBIL "
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SHELL OMALA 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sd30e",
+      "codigo": "EE-SD30E",
+      "ordem": 15,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-ee-sh25",
+      "codigo": "EE-SH25",
+      "ordem": 16,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40 "
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-er-bs400-01",
+      "codigo": "ER-BS400.01",
+      "ordem": 17,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-er-bs400-02",
+      "codigo": "ER-BS400.02",
+      "ordem": 18,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-er-bs400-03",
+      "codigo": "ER-BS400.03",
+      "ordem": 19,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-er-cr180-01",
+      "codigo": "ER-CR180.01",
+      "ordem": 20,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO 85W90"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO 85W90"
+        }
+      ]
+    },
+    {
+      "id": "eq-er-psm20",
+      "codigo": "ER-PSM20",
+      "ordem": 21,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-02",
+          "categoria": "Óleo da caixa rotativa",
+          "especificacao": "ÓLEO SAE 80W90"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 80W90"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 80W90"
+        }
+      ]
+    },
+    {
+      "id": "eq-gg01",
+      "codigo": "GG01",
+      "ordem": 22,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        }
+      ]
+    },
+    {
+      "id": "eq-gg09",
+      "codigo": "GG09",
+      "ordem": 23,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO SAE 50 CF TO-4"
+        }
+      ]
+    },
+    {
+      "id": "eq-gp01",
+      "codigo": "GP01",
+      "ordem": 24,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        }
+      ]
+    },
+    {
+      "id": "eq-gp02",
+      "codigo": "GP02",
+      "ordem": 25,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        }
+      ]
+    },
+    {
+      "id": "eq-sg35",
+      "codigo": "SG35",
+      "ordem": 26,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    },
+    {
+      "id": "eq-sg40",
+      "codigo": "SG40",
+      "ordem": 27,
+      "sistemas": [
+        {
+          "categoriaId": "lub-cat-01",
+          "categoria": "Líquido de arrefecimento",
+          "especificacao": "LÍQUIDO DE ARREFECIMENTO PARAFLU"
+        },
+        {
+          "categoriaId": "lub-cat-03",
+          "categoria": "Óleo de engrenagens / outros redutores",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-06",
+          "categoria": "Óleo de motor",
+          "especificacao": "ÓLEO 15W-40"
+        },
+        {
+          "categoriaId": "lub-cat-07",
+          "categoria": "Óleo do compressor motor ou AC?",
+          "especificacao": "SINTETICO VG 32"
+        },
+        {
+          "categoriaId": "lub-cat-08",
+          "categoria": "Óleo hidráulico",
+          "especificacao": "ÓLEO ISO VG 68"
+        },
+        {
+          "categoriaId": "lub-cat-09",
+          "categoria": "Óleo redutor de giro",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-10",
+          "categoria": "Óleo redutor de guincho",
+          "especificacao": "ÓLEO ISO VG 220"
+        },
+        {
+          "categoriaId": "lub-cat-11",
+          "categoria": "Óleo redutores translação/comandos finais",
+          "especificacao": "ÓLEO ISO VG 220"
+        }
+      ]
+    }
+  ]
+}

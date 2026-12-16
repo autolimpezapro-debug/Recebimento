@@ -7,7 +7,22 @@
  */
 if (!defined('DATA_DIR')) define('DATA_DIR', __DIR__ . '/data');
 
-const RD_SETORES = ['OBRA' => 'Obra', 'DEPOSITO' => 'Depósito', 'CALDEIRARIA' => 'Caldeiraria', 'MANUTENCAO' => 'Manutenção', 'EXPEDICAO' => 'Expedição', 'LOGISTICA' => 'Logística', 'ADM' => 'ADM'];
+const RD_SETORES = ['OBRA' => 'Obra', 'DEPOSITO' => 'Depósito', 'CALDEIRARIA' => 'Caldeiraria', 'MANUTENCAO' => 'Manutenção', 'EXPEDICAO' => 'Expedição', 'LOGISTICA' => 'Logística', 'ADM' => 'ADM', 'VEICULOS' => 'Manutenção de veículos'];
+/** v3.78.1: código SAP (centro de custo) de cada setor de destino. Setores sem código ficam em branco. */
+const RD_SETOR_SAP = ['CALDEIRARIA' => '4.01.01.03.0040', 'MANUTENCAO' => '5.03.01.01.0006', 'DEPOSITO' => '4.01.01.03.0038', 'OBRA' => '5.03.01.01.0005', 'VEICULOS' => '5.03.01.01.0007'];
+/** Código SAP do setor. Aceita a chave (OBRA, CALDEIRARIA…) ou, em movimentos antigos, o rótulo gravado ("OBRA · X", "Manutenção"…). */
+function rd_setor_sap($codigo, $rotulo = ''): string {
+    $c = strtoupper(trim((string)$codigo));
+    if (isset(RD_SETOR_SAP[$c])) return RD_SETOR_SAP[$c];
+    $t = trim((string)$rotulo); if ($t === '') return '';
+    $t = strtoupper(strtr(@iconv('UTF-8', 'ASCII//TRANSLIT', $t) ?: $t, ['\'' => '', '`' => '', '^' => '', '~' => '', '"' => '']));
+    if (preg_match('/^OBRA\b/', $t)) return RD_SETOR_SAP['OBRA'];
+    if (preg_match('/VEICUL/', $t)) return RD_SETOR_SAP['VEICULOS'];
+    if (preg_match('/^CALDEIRARIA/', $t)) return RD_SETOR_SAP['CALDEIRARIA'];
+    if (preg_match('/^MANUTENCAO/', $t)) return RD_SETOR_SAP['MANUTENCAO'];
+    if (preg_match('/^(DEPOSITO|CONSUMO DEPOSITO)/', $t)) return RD_SETOR_SAP['DEPOSITO'];
+    return '';
+}
 
 function rd_obras_padrao(): array {
     return [

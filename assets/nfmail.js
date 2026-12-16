@@ -23,7 +23,7 @@ async function nfmApi(action, opts = {}) {
 const nfmPost = (a, b) => nfmApi(a, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) });
 
 async function nfmailInit() {
-  try { NFM.p = await nfmApi('nfmail_painel'); nfmRender(); }
+  try { NFM.p = await nfmApi('nfmail_painel'); nfmRender(); nfmVencimentos(); }
   catch (e) { nfmEl('nfmConteudo').innerHTML = `<div class="empty">${nfmH(e.message)}</div>`; return; }
   // tela aberta: verifica a caixa no intervalo configurado (o servidor decide se já está na hora)
   // só quem pode vincular notas dispara a leitura automática (perfil de consulta só vê a lista)
@@ -134,12 +134,13 @@ function nfmTabela() {
   const tot = L.reduce((s, n) => s + (n.cancelada ? 0 : Number(n.valor || 0)), 0);
   nfmEl('nfmTabela').innerHTML = !NFM.p.notas.length
     ? `<div class="empty">Nenhuma nota recebida ainda.${NFM.p.config.ativo ? ' Assim que chegar um e-mail com XML/PDF na caixa, ele aparece aqui.' : ' Ligue a leitura na aba Configuração.'}</div>`
-    : `<div class="prt-scroll"><table class="orders-table prt-tab nfm-tab"><thead><tr><th>NF / série</th><th>Fornecedor</th><th>Emissão</th><th>Valor</th><th>PC</th><th>Arquivos</th><th>Situação</th></tr></thead>
+    : `<div class="prt-scroll"><table class="orders-table prt-tab nfm-tab"><thead><tr><th>NF / série</th><th>Fornecedor</th><th>Emissão</th><th>Valor</th><th>Pagamento</th><th>PC</th><th>Arquivos</th><th>Situação</th></tr></thead>
       <tbody>${L.map(n => { const [rot, cls] = NFM_ST[n.status] || [n.status, '']; return `<tr onclick="nfmAbrir('${nfmH(n.id)}')" class="${n.cancelada ? 'nfm-canc' : ''}">
         <td data-l="NF"><b>${nfmH(n.numero || '—')}</b>${n.serie ? ` <small class="muted">s.${nfmH(n.serie)}</small>` : ''}${n.tipo === 'CTE' ? ' <small class="prt-badge">CT-e</small>' : n.tipo === 'BOL' ? ' <small class="prt-badge off">Boleto</small>' : ''}</td>
         <td data-l="Fornecedor">${nfmH(n.emitente_nome || '—')}<br><small class="muted">${nfmH(nfmCnpj(n.emitente_cnpj))}</small></td>
         <td data-l="Emissão">${nfmD(n.emissao)}<br><small class="muted">chegou ${nfmDH(n.recebido_em)}</small></td>
         <td data-l="Valor">${n.valor ? nfmR(n.valor) : '—'}</td>
+        <td data-l="Pagamento">${n.pg_forma ? `<span class="prt-badge ${n.pg_forma === 'prazo' ? 'warn' : 'ok'}" title="${nfmH(n.pg_txt)}">${{ cartao: 'Cartão', prazo: 'Faturado', avista: 'À vista' }[n.pg_forma]}</span>` : '<small class="muted">—</small>'}</td>
         <td data-l="PC">${n.pc ? `<b>${n.pc}</b>` : (n.sugestoes?.[0] ? `<small class="muted">sugestão ${n.sugestoes.slice(0, 2).map(s => s.pc).join(', ')}</small>` : '—')}</td>
         <td data-l="Arquivos">${n.xml ? '<span class="prt-badge ok">XML</span> ' : '<span class="prt-badge warn">sem XML</span> '}${n.pdfs.length ? '<span class="prt-badge ok">PDF</span>' : '<span class="prt-badge off">sem PDF</span>'}</td>
         <td data-l="Situação">${n.cancelada ? '<span class="prt-badge bad">CANCELADA</span> ' : ''}<span class="prt-badge ${cls}">${rot}</span>${n.avisos.length ? ` <span title="${nfmH(n.avisos.join('\n'))}">⚠️</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Nada com esse filtro.</td></tr>'}</tbody></table></div>
@@ -276,13 +277,28 @@ async function nfmSalvarCfg() {
   catch (e) { nfmToast(e.message, true); }
 }
 
-/* v3.70.2 — aviso ao conferente: "NF deste PC já chegou por e-mail" (aparece no detalhe do pedido) */
+/* v3.78.1 — aviso ao conferente: "NF deste PC já chegou por e-mail" (aparece no detalhe do pedido) */
 async function nfEmailAviso(pc) {
   const box = document.getElementById('nfEmailBox'); if (!box) return;
   try {
     const a = (await nfmApi('nfmail_aviso', { query: { pc } })).aviso; if (!a || document.getElementById('nfEmailBox') !== box) return;
     const t = { vinculada: ['ok', '📬 NF já recebida por e-mail e vinculada a este pedido'], vinculando: ['ok', '📬 NF recebida por e-mail — vinculando a este pedido'], possivel: ['warn', '📬 Chegou uma NF por e-mail que provavelmente é deste pedido (falta confirmar)'] }[a.situacao];
+    if (!a.id) { t[1] = '🧾 NFs deste pedido'; box.innerHTML = `<div class="nfm-aviso ok"><b>${t[1]}</b><span>${a.todas.length} NFs: ${a.todas.map(x => 'NF ' + nfmH(x.numero) + (x.valor ? ' (' + nfmR(x.valor) + ')' : '')).join(' + ')}</span></div>`; return; }
     box.innerHTML = `<div class="nfm-aviso ${t[0]}"><b>${t[1]}</b><span>NF ${nfmH(a.numero || '—')} · ${nfmH(a.emitente || '')}${a.valor ? ' · ' + nfmR(a.valor) : ''} · recebida em ${nfmDH(a.recebido_em)}${a.tem_xml ? ' · XML' : ''}${a.tem_pdf ? ' · PDF' : ''}</span>`
+      + ((a.todas || []).length > 1 ? `<span><b>${a.todas.length} NFs neste pedido:</b> ${a.todas.map(x => 'NF ' + nfmH(x.numero) + ' (' + nfmR(x.valor) + (x.emissao ? ', ' + nfmH(String(x.emissao).slice(0, 10).split('-').reverse().join('/')) : '') + ')').join(' + ')} = <b>${nfmR(a.soma)}</b></span>` : '')
       + `<small>${(a.frete || []).length ? 'Frete: ' + a.frete.map(f => nfmH(f.transportadora) + ' ' + nfmR(f.valor)).join(' · ') + '. ' : ''}Isto não é a chegada da mercadoria: confira os volumes e os itens do pedido normalmente.</small>${a.pdf_url ? `<a class="button ghost" href="${a.pdf_url}" target="_blank" rel="noopener">📄 Ver DANFE</a>` : ''}</div>`;
   } catch (e) { /* sem Caixa de NFs ou sem permissão: não mostra nada */ }
 }
+
+/* v3.78.1 — Vencimentos a pagar: duplicatas das NFs (sem boleto) + boletos importados. Alerta pelo sino/e-mail nos marcos 7/3/1/0 dias. */
+async function nfmVencimentos() {
+  const el = document.getElementById('nfmVcm'); if (!el) return;
+  try {
+    const r = await nfmApi('vcm_lista'), L = r.itens || [], R = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const venc = L.filter(i => i.dias < 0).length, prox = L.filter(i => i.dias >= 0 && i.dias <= 7).length;
+    el.innerHTML = `<details class="prt-det" ${venc || prox ? 'open' : ''} style="margin:10px 0"><summary><b>Vencimentos a pagar</b> — ${L.length} em aberto · <span style="color:${venc ? '#ff8f8f' : 'inherit'}">${venc} vencido(s)</span> · ${prox} em até 7 dias</summary>
+      ${L.length ? `<div class="prt-scroll"><table class="orders-table prt-tab"><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Documento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(i => `<tr><td>${i.venc.split('-').reverse().join('/')}</td><td>${nfmH(i.fornecedor)}</td><td>${nfmH(i.doc)}</td><td>${R(i.valor)}</td><td><b style="color:${i.dias < 0 ? '#ff8f8f' : i.dias <= 3 ? '#ffd37a' : 'inherit'}">${i.dias < 0 ? 'VENCIDO há ' + -i.dias + ' dia(s)' : i.dias === 0 ? 'vence HOJE' : 'em ' + i.dias + ' dia(s)'}</b></td><td><button class="button ghost small" data-vk="${nfmH(i.chave)}">Marcar pago</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nada a pagar em aberto. Só entram vencimentos a partir de ' + (r.desde ? r.desde.split('-').reverse().join('/') : 'hoje') + ' (data em que o alerta foi ativado).</p>'}</details>`;
+    el.querySelectorAll('[data-vk]').forEach(b => b.onclick = async () => { if (!confirm('Marcar como pago?')) return; try { await nfmPost('vcm_pago', { chave: b.dataset.vk, pago: true }); nfmVencimentos(); } catch (e) { nfmToast(e.message, true); } });
+  } catch (e) { el.innerHTML = ''; }
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(nfmVencimentos, 1800));

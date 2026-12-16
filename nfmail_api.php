@@ -15,6 +15,7 @@ if ($nfmMet === 'GET') {
     switch ($action) {
         case 'nfmail_painel':
             nfm_api_aplicar();
+            try { nfm_reparar_emitentes(); } catch (Throwable $e) {}
             respond(['ok' => true, 'caminho' => (function_exists('rd_identity') && rd_identity() !== null && rd_perm('pedidos', 'admin')) ? __DIR__ : ''] + nfm_painel(nfm_read(), nfm_pcs_indice(read_items())));
         case 'nfmail_nota':
             $n = nfm_read()['notas'][(string)($_GET['id'] ?? '')] ?? null;

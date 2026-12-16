@@ -1,0 +1,9 @@
+.bib-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0}
+.bib-barra label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#a9b7cf}
+.bib-barra input,.bib-barra select{min-width:190px}
+.bib-h{margin:18px 0 6px}.bib-sub{margin:10px 0 4px;font-size:12px;font-weight:700;color:#a9b7cf;text-transform:uppercase;letter-spacing:.05em}
+.bib-ok{color:#35c58a;font-weight:700}.bib-pend{color:#f2b84b;font-weight:700}
+.bib-hit{background:rgba(56,120,237,.22)}.bib-matriz td,.bib-matriz th{min-width:130px;vertical-align:top}.bib-matriz td:first-child,.bib-matriz th:first-child{min-width:90px;position:sticky;left:0;background:var(--card)}
+
+.bib-kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px}@media(max-width:900px){.bib-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bib-barra a{color:inherit}

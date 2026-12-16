@@ -6,6 +6,7 @@
  */
 if (!defined('DATA_DIR')) { http_response_code(403); exit; }
 require_once __DIR__ . '/estoque_lib.php';
+require_once __DIR__ . '/rd_obras.php';   // v3.78.1: rd_setor_sap() (código SAP do setor)
 
 function rg_data(string $v, string $padrao): string { $v = substr(trim($v), 0, 10); return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : $padrao; }
 
@@ -28,6 +29,8 @@ function rg_relatorio(string $ini, string $fim, bool $soComOs = false): array { 
         }
         $pcsIdx[$n] = ['linhas' => array_values((array)($p['insumos'] ?? [])), 'nf' => $nf, 'nfnum' => (string)($p['numeroNF'] ?? '')];
     }
+    $origem = [];   // v3.78.1: de qual PC/linha veio cada item de estoque (movimentos de entrada) — SKU e descrição do PEDIDO, não da NF
+    foreach ($db['movimentos'] ?? [] as $m) if (($m['tipo'] ?? '') === 'ENTRADA_RECEBIMENTO' && !empty($m['pc'])) $origem[(string)$m['codigo']][] = [$m['pc'], (string)($m['linha_id'] ?? ''), (string)($m['descricao_origem'] ?? '')];
     $rgPcLinha = function ($pc, string $linhaId, string $desc) use ($pcsIdx): ?array {
         $P = $pcsIdx[(int)$pc] ?? null; if (!$P) return null;
         foreach ($P['linhas'] as $l) if ($linhaId !== '' && strtolower((string)($l['id'] ?? '')) === strtolower($linhaId)) return $l;
@@ -55,13 +58,17 @@ function rg_relatorio(string $ini, string $fim, bool $soComOs = false): array { 
             if ($cu <= 0 && isset($custoInv[$cod])) { $cu = $custoInv[$cod]; $fonte = 'inventário SAP'; }
             $descM = (string)($it['descricao'] ?? ($m['descricao_origem'] ?? $cod));
             $linhaPc = !empty($m['pc']) ? $rgPcLinha($m['pc'], (string)($m['linha_id'] ?? ''), (string)($m['descricao_origem'] ?? $descM)) : null;
+            if ((!$linhaPc || trim((string)($linhaPc['sku'] ?? '')) === '') && isset($origem[$cod])) {
+                foreach ($origem[$cod] as $o) { $l2 = $rgPcLinha($o[0], $o[1], $o[2]); if ($l2 && trim((string)($l2['sku'] ?? '')) !== '') { $linhaPc = $l2; if (empty($m['pc'])) $m['pc'] = $o[0]; break; } }
+            }
             $skuPc = $linhaPc ? trim((string)($linhaPc['sku'] ?? '')) : '';
+            if ($linhaPc && preg_match('/^EST-/', $cod) && trim((string)($linhaPc['descricao'] ?? '')) !== '') $descM = trim((string)$linhaPc['descricao']);   // nome do pedido de compra
             if ($cu <= 0 && !empty($m['pc'])) { $pp = $rgPcPreco($m['pc'], (string)($m['descricao_origem'] ?? $descM)); if ($pp > 0) { $cu = $pp; $fonte = 'NF do PC ' . (int)$m['pc']; } }
             if ($cu <= 0) $fonte = 'sem custo';
             $os = trim((string)($m['os'] ?? ''));
             $saidas[] = ['em' => (string)$m['em'], 'dia' => $dia, 'mov' => (string)($m['id'] ?? ''), 'documento' => (string)($m['documento'] ?? ''), 'tipo' => $t,
                 'sku' => preg_match('/^EST-/', $cod) ? $skuPc : $cod, 'sku_pc' => $skuPc, 'codigo' => $cod, 'descricao' => $descM, 'unidade' => (string)($it['unidade'] ?? 'UN'),
-                'quantidade' => round($sinal * $q, 4), 'os' => $os, 'equipamento' => trim((string)($m['equipamento'] ?? '')), 'obra' => trim((string)($m['obra'] ?? '')), 'setor' => trim((string)($m['setor'] ?? '')),
+                'quantidade' => round($sinal * $q, 4), 'os' => $os, 'equipamento' => trim((string)($m['equipamento'] ?? '')), 'obra' => trim((string)($m['obra'] ?? '')), 'setor' => trim((string)($m['setor'] ?? '')), 'setor_sap' => (string)($m['setor_sap'] ?? '') !== '' ? (string)$m['setor_sap'] : rd_setor_sap($m['setor_codigo'] ?? '', (string)($m['setor'] ?? $m['obra'] ?? '')),
                 'finalidade' => (string)($m['finalidade'] ?? ($m['situacao'] ?? '')), 'solicitante' => (string)($m['solicitante'] ?? ''), 'recebedor' => (string)($m['recebedor'] ?? ''), 'pc' => $m['pc'] ?? null,
                 'aplicacao' => trim(implode(' — ', array_filter([trim((string)($m['equipamento'] ?? '')), trim((string)($m['finalidade'] ?? ''))], fn($x) => $x !== ''))),
                 'custo_unit' => round($cu, 4), 'valor' => round($sinal * $q * $cu, 2), 'valor_fonte' => $fonte, 'origem_planilha' => !empty($m['origem_planilha'])];
@@ -86,7 +93,7 @@ function rg_relatorio(string $ini, string $fim, bool $soComOs = false): array { 
     };
     $porOs = $agr(fn($s) => $s['os'] !== '' ? $s['os'] : '(sem OS)');
     $porObra = $agr(fn($s) => $s['obra'] !== '' ? $s['obra'] : '(sem obra)');
-    $porSetor = $agr(fn($s) => $s['setor'] !== '' ? $s['setor'] : '(sem setor)');
+    $porSetor = $agr(fn($s) => $s['setor'] !== '' ? ($s['setor_sap'] !== '' ? $s['setor_sap'] . ' — ' : '') . $s['setor'] : '(sem setor)');
     $porMat = $agr(fn($s) => $s['codigo']);
     $semOs = array_values(array_filter($saidas, fn($s) => $s['os'] === '' && !$s['origem_planilha']));
     $semOsTodas = array_filter($saidas, fn($s) => $s['os'] === '');
@@ -107,8 +114,8 @@ function rg_relatorio(string $ini, string $fim, bool $soComOs = false): array { 
 function rg_csv(array $r): string {   // texto que começa com = + - @ ganha ' na frente (não vira fórmula no Excel)
     $q = fn($v) => '"' . str_replace('"', '""', preg_match('/^[=+\-@\t\r]/', (string)$v) ? "'" . $v : (string)$v) . '"';   $n = fn($v) => str_replace('.', ',', (string)$v);
     $o = "\xEF\xBB\xBF" . 'Periodo;' . $q($r['periodo']['ini'] . ' a ' . $r['periodo']['fim']) . "\r\n";
-    $o .= "Data;Hora;PC;SKU do PC;SKU;Material;Un;Quantidade;Aplicacao;Setor;OS;Valor unit;Valor total;Fonte do valor;Equipamento;Obra;Finalidade;Solicitante;Recebedor;Movimento;Documento\r\n";
+    $o .= "Data;Hora;PC;SKU do PC;SKU;Material;Un;Quantidade;Aplicacao;Setor;Codigo SAP do setor;OS;Valor unit;Valor total;Fonte do valor;Equipamento;Obra;Finalidade;Solicitante;Recebedor;Movimento;Documento\r\n";
     foreach ($r['saidas'] as $s) $o .= implode(';', [$q(substr($s['dia'], 8, 2) . '/' . substr($s['dia'], 5, 2) . '/' . substr($s['dia'], 0, 4)), $q(substr($s['em'], 11, 5)), $q($s['pc']), $q($s['sku_pc'] ?? ''), $q($s['sku']), $q($s['descricao']), $q($s['unidade']), $n($s['quantidade']),
-        $q($s['aplicacao'] ?? ''), $q($s['setor']), $q($s['os'] !== '' ? $s['os'] : '(sem OS)'), $n($s['custo_unit']), $n(number_format($s['valor'], 2, '.', '')), $q($s['valor_fonte']), $q($s['equipamento']), $q($s['obra']), $q($s['finalidade']), $q($s['solicitante']), $q($s['recebedor']), $q($s['mov']), $q($s['documento'])]) . "\r\n";
+        $q($s['aplicacao'] ?? ''), $q($s['setor']), $q($s['setor_sap'] ?? ''), $q($s['os'] !== '' ? $s['os'] : '(sem OS)'), $n($s['custo_unit']), $n(number_format($s['valor'], 2, '.', '')), $q($s['valor_fonte']), $q($s['equipamento']), $q($s['obra']), $q($s['finalidade']), $q($s['solicitante']), $q($s['recebedor']), $q($s['mov']), $q($s['documento'])]) . "\r\n";
     return $o;
 }

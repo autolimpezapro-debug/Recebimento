@@ -31,6 +31,7 @@
  */
 
 if (!defined('DATA_DIR')) { http_response_code(403); exit; }
+require_once __DIR__ . '/rd_obras.php';   // v3.78.1: rd_setor_sap() é usada na baixa, no relatório gerencial e no CSV
 
 const ESTOQUE_FILE       = DATA_DIR . '/estoque.json';
 const ESTOQUE_LOCK       = DATA_DIR . '/.estoque.lock';
@@ -772,6 +773,8 @@ function est_receber(array &$db, $pc, $usuario, $localizacao = '') {
         ]);
         $code = $resolved['codigo'];
         $valorUnit = isset($line['valor_unitario']) ? (float)$line['valor_unitario'] : 0.0;
+        // v3.78.1: óleo controlado em BD (balde) e PC em litro → converte (qtd ÷ fator, preço × fator; o valor total não muda)
+        if (is_file(__DIR__ . '/oleos_bd_lib.php')) { require_once __DIR__ . '/oleos_bd_lib.php'; $fu = est_un_fator($db['itens'][$code], (string)($line['unidade'] ?? '')); if ($fu > 1) { $q = round($q / $fu, 4); $valorUnit = round($valorUnit * $fu, 4); } }
         $mov = est_apply_movement($db, [
             'tipo'         => 'ENTRADA_RECEBIMENTO',
             'codigo'       => $code,
@@ -942,6 +945,7 @@ function est_execute_saida(array &$db, array $linhas, array $ctx) {
             'solicitante'=> $ctx['solicitante'] ?? '',
             'setor'      => $ctx['setor'] ?? '',
             'setor_codigo' => $ctx['setor_codigo'] ?? '',
+            'setor_sap'  => rd_setor_sap($ctx['setor_codigo'] ?? '', $ctx['setor'] ?? ''),
             'obra'       => $ctx['obra'] ?? '',
             'finalidade' => $ctx['finalidade'] ?? ($p['line']['observacao'] ?? ''),
             'descricao_origem' => $p['line']['descricao'],
@@ -1166,7 +1170,7 @@ function est_inventario_contar(array &$db, array $input, $usuario) {
  * Aplica a contagem: para cada item com divergência, lança um movimento
  * AJUSTE_INVENTARIO. Nunca apaga movimentos; tudo fica auditado.
  */
-function est_inventario_aplicar(array &$db, $id, $usuario) {
+function est_inventario_aplicar(array &$db, $id, $usuario, bool $parcial = false) {
     $id = est_sanitize_code($id);
     if (!isset($db['inventarios'][$id])) est_fail('Contagem não encontrada', 404);
     $inv = &$db['inventarios'][$id];
@@ -1175,8 +1179,10 @@ function est_inventario_aplicar(array &$db, $id, $usuario) {
     foreach ($inv['itens'] as $code => $linha) {
         if ($linha['contado'] === null) { $pendentes++; continue; }
     }
-    if ($pendentes > 0) est_fail($pendentes . ' item(ns) ainda sem contagem. Conte todos antes de aplicar.', 422);
+    if ($pendentes > 0 && !$parcial) est_fail($pendentes . ' item(ns) ainda sem contagem. Conte todos antes de aplicar.', 422);
+    if ($parcial && $pendentes >= count($inv['itens'])) est_fail('Digite a quantidade contada de pelo menos um item.', 422);
     foreach ($inv['itens'] as $code => $linha) {
+        if ($linha['contado'] === null) continue;   // v3.78.1: aplicação parcial ignora o que não foi contado
         $dif = round((float)$linha['contado'] - (float)$linha['saldo_sistema'], 4);
         if (abs($dif) < 0.00001) continue;
         $movs[] = est_apply_movement($db, [
@@ -1356,7 +1362,7 @@ function est_curva_abc(array $db, $de = '', $ate = '') {
 /** Itens abaixo do ponto de pedido com sugestão de compra (até o máximo). */
 function est_reposicao(array $db, int $dias = 90, int $alvoDias = 60, int $alertaDias = 30) {
     $dias = max(15, min(365, $dias)); $alvoDias = max(15, min(180, $alvoDias)); $alertaDias = max(7, min($alvoDias, $alertaDias));
-    // v3.70.2: consumo (saídas) dos últimos $dias dias, por item — lista também os itens de maior giro com cobertura baixa
+    // v3.78.1: consumo (saídas) dos últimos $dias dias, por item — lista também os itens de maior giro com cobertura baixa
     $desde = date('Y-m-d', strtotime("-$dias days")); $cons = [];
     foreach ($db['movimentos'] as $m) {
         if (($m['tipo'] ?? '') !== 'SAIDA' || substr((string)($m['em'] ?? ''), 0, 10) < $desde) continue;

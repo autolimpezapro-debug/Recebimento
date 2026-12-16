@@ -292,6 +292,25 @@ function nfm_chave_ok(string $k): bool {
     $v = 11 - $t % 11; return (int)$k[43] === ($v >= 10 ? 0 : $v);
 }
 /** Devolve null se não for documento fiscal; senão ['doc' => NFE|EVENTO|CTE, ...campos]. */
+/** v3.78.1 — pagamento declarado na NF-e: formas (tPag) e duplicatas (cobr/dup). */
+function nfm_pagamento_xml(DOMXPath $x): array {
+    $L = fn(string $nome) => "*[local-name()='$nome']"; $tp = []; $dup = [];
+    foreach ($x->query('//' . $L('pag') . '/' . $L('detPag') . '/' . $L('tPag')) as $e) $tp[] = trim($e->textContent);
+    foreach ($x->query('//' . $L('cobr') . '/' . $L('dup')) as $e) {
+        $dv = $x->query('./' . $L('dVenc'), $e); $vv = $x->query('./' . $L('vDup'), $e);
+        $dup[] = ['venc' => $dv->length ? trim($dv->item(0)->textContent) : '', 'valor' => $vv->length ? (float)$vv->item(0)->textContent : 0];
+    }
+    return ['tpag' => array_values(array_unique($tp)), 'dup' => array_slice($dup, 0, 24)];
+}
+/** Evidência de pagamento: ['forma' => cartao|avista|prazo|'', 'forte' => bool, 'txt' => descrição]. */
+function nfm_pagamento_evidencia(array $p, string $emissao = ''): array {
+    $tp = array_map('strval', $p['tpag'] ?? []); $dup = $p['dup'] ?? []; $fraco = !empty($p['texto']);
+    if (array_intersect($tp, ['03', '04'])) return ['forma' => 'cartao', 'forte' => !$fraco, 'txt' => 'NF informa pagamento em cartão'];
+    $prazo = false; foreach ($dup as $d) if (($d['venc'] ?? '') !== '' && ($emissao === '' || $d['venc'] > $emissao)) { $prazo = true; break; }
+    if ($prazo || in_array('15', $tp, true) || in_array('05', $tp, true)) { $ds = array_filter(array_column($dup, 'venc')); sort($ds); return ['forma' => 'prazo', 'forte' => !$fraco || count($ds) > 0, 'txt' => 'NF faturada' . ($ds ? ' — duplicata(s) com vencimento ' . implode(', ', array_map(fn($v) => implode('/', array_reverse(explode('-', $v))), array_slice($ds, 0, 4))) : ''), 'parcelas' => max(1, count($dup))]; }
+    if (array_intersect($tp, ['01', '16', '17', '18'])) return ['forma' => 'avista', 'forte' => !$fraco, 'txt' => 'NF informa pagamento à vista/Pix'];
+    return ['forma' => '', 'forte' => false, 'txt' => ''];
+}
 function nfm_ler_xml(string $xml): ?array {
     if (strlen($xml) < 200 || stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) return null;
     if (strncmp($xml, "\xEF\xBB\xBF", 3) === 0) $xml = substr($xml, 3);
@@ -348,6 +367,7 @@ function nfm_ler_xml(string $xml): ?array {
         'dest_cnpj' => $dest ? nfm_dig($v('./' . $L('CNPJ'), $dest) ?: $v('./' . $L('CPF'), $dest)) : '', 'dest_nome' => $dest ? nfm_str($v('./' . $L('xNome'), $dest), 160) : '',
         'valor' => (float)$v('.//' . $L('ICMSTot') . '/' . $L('vNF'), $inf), 'itens' => $itens,
         'info' => nfm_str($v('./' . $L('infAdic') . '/' . $L('infCpl'), $inf), 2000),
+        'pagamento' => nfm_pagamento_xml($x),
         'autorizada' => $cstat === '' ? null : in_array($cstat, ['100', '150'], true), 'protocolo' => $v('//' . $L('protNFe') . '//' . $L('nProt'))];
 }
 
@@ -380,7 +400,7 @@ function nfm_parecido(string $a, string $b): float {
     }
     return min(1.0, $n / min(count($A), count($B)));
 }
-/* ---- Diretório de fornecedores por CNPJ (v3.70.2): aprende sozinho a cada vínculo/NF; é a base da checagem CNPJ-primeiro ---- */
+/* ---- Diretório de fornecedores por CNPJ (v3.78.1): aprende sozinho a cada vínculo/NF; é a base da checagem CNPJ-primeiro ---- */
 const NFM_FORN = DATA_DIR . '/fornecedores_cnpj.json';
 function nfm_nome_chave(string $n): string { return implode(' ', nfm_norm_nome($n)); }
 function nfm_forn_dir(): array {
@@ -585,7 +605,7 @@ function nfm_processar(array &$d, string $raw, array $idx, int $uid = 0, array $
         if (!isset($d['notas'][$id])) $d['notas'][$id] = nfm_nota_base($id, $info['doc']);
         $n = &$d['notas'][$id];
         if ($n['xml'] === '') {
-            foreach (['chave', 'numero', 'serie', 'emissao', 'emitente_cnpj', 'emitente_nome', 'emitente_fantasia', 'dest_cnpj', 'dest_nome', 'valor', 'natureza', 'itens', 'info'] as $k) if (isset($info[$k])) $n[$k] = $info[$k];
+            foreach (['chave', 'numero', 'serie', 'emissao', 'emitente_cnpj', 'emitente_nome', 'emitente_fantasia', 'dest_cnpj', 'dest_nome', 'valor', 'natureza', 'itens', 'info', 'pagamento'] as $k) if (isset($info[$k])) $n[$k] = $info[$k];
             if ($info['doc'] === 'CTE') { $n['chaves_nfe'] = $info['chaves_nfe']; $n['status'] = 'IGNORADA'; $n['motivo'] = 'CT-e (conhecimento de frete) — guardado para controle'; }
             $n['xml'] = nfm_salvar_arquivo($f['dados'], 'xml', $id);
             $n['avisos'] = array_values(array_filter($n['avisos'], fn($a) => strpos($a, 'Chegou só o evento') === false));
@@ -631,7 +651,10 @@ function nfm_processar(array &$d, string $raw, array $idx, int $uid = 0, array $
                 $d['notas'][$alvo] = nfm_nota_base($alvo, 'PDF');
                 $nn = &$d['notas'][$alvo];
                 if (preg_match('/(?:NF[\s\-_.:Ee]*|NOTA[\s_\-]*FISCAL[\s_\-:]*|DANFE[\s_\-]*)(?:N[ºO°.]?\s*)?0*(\d{3,9})/i', $f['nome'] . ' ' . $email['assunto'], $m)) $nn['numero'] = $m[1];
-                $nn['emitente_nome'] = nfm_str(preg_replace('/\s*<[^>]*>\s*/', '', $email['de']), 160);
+                $lo = nfm_pdf_local($f['dados']);   // o nome do e-mail é de quem ENVIOU (pessoa), não do fornecedor: lê do PDF
+                $nn['emitente_nome'] = $lo['nome'] ?? '';
+                if (!empty($lo['valor'])) { $nn['valor'] = $lo['valor']; $nn['emissao'] = $lo['emissao']; }
+                if (!empty($lo['cnpj'])) { $nn['emitente_cnpj'] = $lo['cnpj']; $nn['chave'] = $lo['chave']; $nn['numero'] = $lo['numero']; $nn['serie'] = $lo['serie']; }
                 $nn['avisos'][] = 'Chegou só o PDF (DANFE). Peça o XML ao fornecedor.';
                 $nn['email'] = ['assunto' => $email['assunto'], 'de' => $email['de'], 'data' => $email['data']];
                 $nn['texto_email'] = mb_substr($texto, 0, 6000); $nn['arquivos_nomes'] = $nomes;
@@ -720,6 +743,42 @@ function nfm_sincronizar(string $origem = 'manual', bool $forcar = true): array 
 /* Vínculo com o PC (somente no contexto da API: usa read_items/write_items) */
 /* ------------------------------------------------------------------ */
 /** Preenche no PC só o que está vazio. Devolve texto do que foi feito (ou aviso). */
+/** Compara a evidência de pagamento da NF com o PC. Muda só com evidência forte e nunca sobre o que foi marcado à mão. */
+function nfm_pagamento_aplicar(array &$it, array $n): string {
+    $pg = $n['pagamento'] ?? [];
+    if (!$pg && ($n['xml'] ?? '') !== '' && is_file(NFM_DIR . '/' . $n['xml'])) { $l = nfm_ler_xml((string)@file_get_contents(NFM_DIR . '/' . $n['xml'])); $pg = $l['pagamento'] ?? []; }
+    if (!$pg) return '';
+    $ev = nfm_pagamento_evidencia($pg, (string)($n['emissao'] ?? '')); if ($ev['forma'] === '') return '';
+    $nfTxt = 'NF ' . ($n['numero'] ?: '?') . ': ' . $ev['txt'];
+    if (($it['pagamento_origem'] ?? '') === 'manual') return '';
+    $atual = (string)($it['pagamento_forma'] ?? '');
+    if ($ev['forma'] === $atual) { if (empty($it['pagamento_confirmado'])) { $it['pagamento_confirmado'] = true; $it['pagamento_nf'] = $nfTxt; return 'ok'; } return ''; }
+    if (!$ev['forte']) { $it['pagamento_nf'] = $nfTxt . ' (indício fraco — conferir)'; $it['pagamento_diverge'] = true; return 'aviso'; }
+    if (empty($it['pagamento_previsto'])) $it['pagamento_previsto'] = ($atual !== '' ? $atual : 'nenhum') . '|' . (int)($it['pagamento_parcelas'] ?? 0) . '|' . (string)($it['pagamento_cond'] ?? '');
+    $it['pagamento_forma'] = $ev['forma']; $it['pagamento_parcelas'] = $ev['forma'] === 'cartao' ? max(1, (int)($it['pagamento_parcelas'] ?? 1)) : 0;
+    if ($ev['forma'] !== 'cartao') { $it['cartao'] = ''; $it['cartao_data'] = ''; }
+    $it['pagamento_origem'] = 'nf'; $it['pagamento_nf'] = $nfTxt; $it['pagamento_diverge'] = $atual !== ''; $it['pagamento_confirmado'] = true;
+    return 'corrigido';
+}
+/** Reavalia as NFs já vinculadas (notas antigas, antes da v3.78.1). Devolve [corrigidos, confirmados, avisos]. */
+function nfm_pagamento_reavaliar(): array {
+    $r = ['corrigidos' => 0, 'confirmados' => 0, 'avisos' => 0]; $d = nfm_read();
+    $mudou = false; foreach ($d['notas'] as $id => $n) if (($n['tipo'] ?? '') === 'NFE' && empty($n['pagamento']) && ($n['xml'] ?? '') !== '' && is_file(NFM_DIR . '/' . $n['xml'])) { $l = nfm_ler_xml((string)@file_get_contents(NFM_DIR . '/' . $n['xml'])); if (!empty($l['pagamento'])) { $d['notas'][$id]['pagamento'] = $l['pagamento']; $mudou = true; } }
+    if ($mudou) nfm_with_lock(function () use ($d) { $x = nfm_read(); foreach ($d['notas'] as $id => $n) if (isset($x['notas'][$id]) && empty($x['notas'][$id]['pagamento']) && !empty($n['pagamento'])) $x['notas'][$id]['pagamento'] = $n['pagamento']; nfm_write($x); });
+    $fp = @fopen(DATA_DIR . '/.write.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX)) return $r;
+    try {
+        $items = read_items(); $mud = false;
+        foreach ($d['notas'] as $n) {
+            if (($n['status'] ?? '') !== 'VINCULADA' || ($n['tipo'] ?? '') !== 'NFE' || empty($n['pc']) || !empty($n['cancelada'])) continue;
+            $i = find_index($items, (int)$n['pc']); if ($i < 0) continue;
+            if ((string)($items[$i]['chaveNF'] ?? '') !== '' && (string)($n['chave'] ?? '') !== '' && $items[$i]['chaveNF'] !== $n['chave']) continue;   // 2ª NF do mesmo PC não reescreve o pagamento
+            $res = nfm_pagamento_aplicar($items[$i], $n); if ($res === '') continue; $mud = true;
+            if ($res === 'corrigido') $r['corrigidos']++; elseif ($res === 'ok') $r['confirmados']++; else $r['avisos']++;
+        }
+        if ($mud) write_items($items);
+    } finally { flock($fp, LOCK_UN); fclose($fp); }
+    return $r;
+}
 function nfm_aplicar_no_pc(array $n, int $pc, string $usuario, bool $extra = false): array {
     $fp = @fopen(DATA_DIR . '/.write.lock', 'c');
     if (!$fp || !flock($fp, LOCK_EX)) return ['ok' => false, 'msg' => 'Pedidos ocupados, tente de novo.'];
@@ -728,7 +787,7 @@ function nfm_aplicar_no_pc(array $n, int $pc, string $usuario, bool $extra = fal
         if ($i < 0) return ['ok' => false, 'msg' => 'PC ' . $pc . ' não existe.'];
         $it = &$items[$i]; $feito = []; $aviso = '';
         $outra = (string)($it['chaveNF'] ?? '') !== '' && $n['chave'] !== '' && $it['chaveNF'] !== $n['chave'];
-        if ($outra) $aviso = 'O PC ' . $pc . ' já tem a NF ' . ($it['numeroNF'] ?: '?') . ' — esta nota (entrega parcial/complementar?) ficou registrada só na Caixa de NFs.';
+        if ($outra) $aviso = 'O PC ' . $pc . ' já tem a NF ' . ($it['numeroNF'] ?: '?') . ' — esta nota (entrega parcial/complementar) ficou ligada ao PC na Caixa de NFs e aparece no detalhe do pedido como NF adicional.';
         if (!$outra && ($n['tipo'] === 'NFE' || !empty($n['ia_chave_ok']))) {
             if ($n['xml'] !== '' && empty($it['xmlNF']) && is_file(NFM_DIR . '/' . $n['xml'])) {
                 $nome = 'pc_' . $pc . '_' . bin2hex(random_bytes(8)) . '.xml';
@@ -748,6 +807,8 @@ function nfm_aplicar_no_pc(array $n, int $pc, string $usuario, bool $extra = fal
                 if (@copy(NFM_DIR . '/' . $p['arquivo'], PHOTOS_DIR . '/' . $nome)) { $it['fotoNF'] = 'data/photos/' . $nome; $feito[] = 'DANFE (PDF)'; }
             }
         }
+        // v3.78.1: a NF confirma ou corrige a forma de pagamento do PC (prioridade: manual > NF > PDF do PC)
+        if (!$outra && !$extra) { $pgm = nfm_pagamento_aplicar($it, $n); if ($pgm !== '') $feito[] = 'pagamento'; }
         if ($feito) {
             mark_action($it, 'NF ' . ($n['numero'] ?: '') . ' recebida por e-mail' . ($extra ? ' (NF consolidada, vários PCs)' : ''));
             unset($it);
@@ -762,6 +823,9 @@ function nfm_vincular(array &$d, string $id, int $pc, string $usuario, bool $aut
     $n = &$d['notas'][$id];
     if ($n['tipo'] === 'CTE') nfm_fail('CT-e não se vincula a PC (o frete se liga pelas NFs que ele cita).');
     if ($n['tipo'] === 'BOL') nfm_fail('Boleto não se vincula a PC.');
+    if (($n['tipo'] ?? '') === 'PDF' && empty($n['valor']) && !empty($n['pdfs'][0]['arquivo']) && is_file(NFM_DIR . '/' . basename($n['pdfs'][0]['arquivo']))) {   // nota só-PDF antiga: lê valor/emissão do DANFE
+        $lo = nfm_pdf_local((string)file_get_contents(NFM_DIR . '/' . basename($n['pdfs'][0]['arquivo']))); if (!empty($lo['valor'])) { $n['valor'] = $lo['valor']; $n['emissao'] = $lo['emissao']; }
+    }
     $r = nfm_aplicar_no_pc($n, $pc, $usuario);
     if (!$r['ok']) { if (!$auto) nfm_fail($r['msg']); $n['status'] = 'PENDENTE'; $n['motivo'] = $r['msg']; unset($n['pc_alvo']); return $r; }
     $n['status'] = 'VINCULADA'; $n['pc'] = $pc; unset($n['pc_alvo'], $n['reaplicar']);
@@ -773,7 +837,7 @@ function nfm_vincular(array &$d, string $id, int $pc, string $usuario, bool $aut
     return $r;
 }
 
-/* ---- NF que cobre vários PCs (v3.70.2): fornecedor que entrega primeiro e fatura depois (ex.: loja de parafusos) ---- */
+/* ---- NF que cobre vários PCs (v3.78.1): fornecedor que entrega primeiro e fatura depois (ex.: loja de parafusos) ---- */
 function nfm_vincular_extra(array &$d, string $id, int $pc, string $usuario, bool $forcar = false): array {
     if (!isset($d['notas'][$id])) nfm_fail('Nota não encontrada.', 404);
     $n = &$d['notas'][$id];
@@ -836,6 +900,49 @@ function nfm_ignorar(array &$d, string $id, string $usuario, string $motivo, boo
 /* ------------------------------------------------------------------ */
 /* Painel                                                              */
 /* ------------------------------------------------------------------ */
+/** Leitura local (sem IA) de uma DANFE em PDF: fornecedor, CNPJ, número e série. Só devolve o que achou com segurança. */
+function nfm_pdf_local(string $bin): array {
+    if (strncmp($bin, '%PDF-', 5) !== 0) return [];
+    $t = '';
+    if (function_exists('shell_exec') && stripos((string)ini_get('disable_functions'), 'shell_exec') === false) {
+        $b = trim((string)@shell_exec('command -v pdftotext 2>/dev/null'));
+        if ($b !== '' && ($tmp = tempnam(sys_get_temp_dir(), 'nfm')) !== false) { file_put_contents($tmp, $bin); $t = (string)@shell_exec(escapeshellarg($b) . ' -layout -l 1 ' . escapeshellarg($tmp) . ' - 2>/dev/null'); @unlink($tmp); }
+    }
+    if (trim($t) === '') { require_once __DIR__ . '/pdf_texto_lib.php'; try { $t = ptx_texto($bin); } catch (Throwable $e) { $t = ''; } }   // v3.78.1: servidor sem pdftotext
+    if ($t === '') return [];
+    $o = [];
+    if (preg_match('/RECEBEMOS\s+DE\s+(.{3,120}?)\s+OS\s+PRODUTOS/iu', preg_replace('/\s+/u', ' ', $t), $m)) $o['nome'] = nfm_str(trim($m[1]), 160);
+    if (preg_match('/(?<!\d)((?:\d{4}\s?){10}\d{4})(?!\d)/', $t, $m)) { $ch = nfm_dig($m[1]); if (strlen($ch) === 44 && nfm_chave_ok($ch)) { $o['chave'] = $ch; $o['cnpj'] = substr($ch, 6, 14); $o['numero'] = ltrim(substr($ch, 25, 9), '0'); $o['serie'] = (string)(int)substr($ch, 22, 3); } }
+    $flat = preg_replace('/\s+/u', ' ', $t);   // v3.78.1: valor e emissão do cabeçalho do DANFE ("EMISSÃO: 21/10/2026 VALOR TOTAL: R$ 1.660,00")
+    if (preg_match('/EMISS[ÃA]O:\s*(\d{2})\/(\d{2})\/(\d{4})\s+VALOR\s+TOTAL:\s*R\$\s*([\d.]+,\d{2})/iu', $flat, $m)) { $o['emissao'] = $m[3] . '-' . $m[2] . '-' . $m[1]; $o['valor'] = (float)str_replace(',', '.', str_replace('.', '', $m[4])); }
+    return $o;
+}
+/** Notas só-PDF antigas gravaram o nome de quem enviou o e-mail como fornecedor: relê o PDF e corrige (uma vez por nota). */
+function nfm_reparar_emitentes(): int {
+    $ids = [];
+    foreach (nfm_read()['notas'] as $id => $n) {
+        if (($n['tipo'] ?? '') !== 'PDF' || !empty($n['ia_lida']) || !empty($n['emit_lido']) || empty($n['pdfs'])) continue;
+        $de = trim(preg_replace('/\s*<[^>]*>\s*/', '', (string)($n['email']['de'] ?? '')));
+        if (($n['emitente_nome'] ?? '') === '' || ($de !== '' && mb_strtoupper($n['emitente_nome']) !== mb_strtoupper($de))) continue;
+        $ids[] = $id; if (count($ids) >= 40) break;
+    }
+    if (!$ids) return 0;
+    $feitos = 0;
+    nfm_with_lock(function () use ($ids, &$feitos) {
+        $d = nfm_read();
+        foreach ($ids as $id) {
+            if (empty($d['notas'][$id])) continue; $n = &$d['notas'][$id];
+            $n['emit_lido'] = nfm_now();   // tenta só uma vez
+            $path = NFM_DIR . '/' . basename((string)($n['pdfs'][0]['arquivo'] ?? ''));
+            $lo = is_file($path) ? nfm_pdf_local((string)file_get_contents($path)) : [];
+            if (!empty($lo['nome'])) { $n['emitente_nome'] = $lo['nome']; $feitos++; }
+            if (!empty($lo['cnpj']) && empty($n['emitente_cnpj'])) { $n['emitente_cnpj'] = $lo['cnpj']; $n['chave'] = $lo['chave']; if ($n['numero'] === '') $n['numero'] = $lo['numero']; if ($n['serie'] === '') $n['serie'] = $lo['serie']; }
+            unset($n);
+        }
+        nfm_write($d);
+    }, false);
+    return $feitos;
+}
 function nfm_nota_view(array $n): array {
     $n += nfm_nota_base((string)($n['id'] ?? ''), (string)($n['tipo'] ?? 'NFE'));   // nota antiga/incompleta não derruba a tela
     unset($n['texto_email']);
@@ -843,6 +950,7 @@ function nfm_nota_view(array $n): array {
     foreach ($n['pdfs'] as $i => &$p) $p['url'] = 'api.php?action=nfmail_arquivo&id=' . rawurlencode($n['id']) . '&tipo=pdf&i=' . $i;
     unset($p);
     $n['qtd_itens'] = count($n['itens']);
+    $ev = nfm_pagamento_evidencia($n['pagamento'] ?? [], (string)($n['emissao'] ?? '')); $n['pg_forma'] = $ev['forma']; $n['pg_txt'] = $ev['txt'];
     return $n;
 }
 function nfm_painel(array $d, ?array $idx = null): array {
@@ -917,7 +1025,7 @@ function nfm_servir(array $d): void {
 
 
 
-/* ---- Boleto e frete (v3.70.2) ---- */
+/* ---- Boleto e frete (v3.78.1) ---- */
 function nfm_eh_boleto(string $nome, string $assunto): bool {
     $t = $nome . ' ' . $assunto;
     if (preg_match('/danfe|dacte|nf-?e\b|xml/i', $nome) && !preg_match('/boleto/i', $nome)) return false;
@@ -964,7 +1072,7 @@ function nfm_frete_do_pc(int $pc): array {
     return $r;
 }
 
-/* ---- Reavaliação automática (v3.70.2): nota que chegou antes do PC é vinculada assim que o PC existe ---- */
+/* ---- Reavaliação automática (v3.78.1): nota que chegou antes do PC é vinculada assim que o PC existe ---- */
 function nfm_reavaliar_pendentes(array &$d, ?array $idx = null, bool $auto = true): int {
     if (!$auto) return 0;
     $idx = $idx ?? nfm_pcs_indice(); if (!$idx) return 0;
@@ -981,7 +1089,7 @@ function nfm_reavaliar_pendentes(array &$d, ?array $idx = null, bool $auto = tru
     return $c;
 }
 
-/* ---- Leitura de DANFE em PDF pelo Gemini (v3.70.2): a IA só LÊ; a chave de 44 dígitos (dígito verificador) é quem valida ---- */
+/* ---- Leitura de DANFE em PDF pelo Gemini (v3.78.1): a IA só LÊ; a chave de 44 dígitos (dígito verificador) é quem valida ---- */
 function nfm_ia_disponivel(): bool {
     if (!empty($GLOBALS['NFM_IA_STUB'])) return true;
     if (!function_exists('rd_gemini_ready')) { $f = __DIR__ . '/gemini_import.php'; if (is_file($f)) require_once $f; }
@@ -1073,7 +1181,7 @@ function nfm_ia_unir_duplicada(array &$d, string $id): void {
 /** Aviso para o conferente: este PC já tem NF chegando por e-mail? */
 function nfm_aviso_pc(int $pc): ?array {
     if ($pc <= 0 || !is_file(NFM_FILE)) return null;
-    $melhor = null;
+    $melhor = null; $todas = [];
     foreach (nfm_read()['notas'] as $n) {
         if (in_array(($n['tipo'] ?? ''), ['CTE', 'BOL'], true) || !empty($n['cancelada'])) continue;
         $st = $n['status'] ?? ''; $cert = null;
@@ -1088,7 +1196,11 @@ function nfm_aviso_pc(int $pc): ?array {
         $r['frete'] = nfm_frete_do_pc($pc);
         $ordem = ['vinculada' => 3, 'vinculando' => 2, 'possivel' => 1];
         if (!$melhor || $ordem[$cert] > $ordem[$melhor['situacao']]) $melhor = $r;
+        if ($cert === 'vinculada') $todas[] = ['numero' => $n['numero'], 'valor' => (float)$n['valor'], 'emissao' => $n['emissao'], 'pdf_url' => $r['pdf_url']];
     }
+    try { foreach (read_items() as $it) if ((int)$it['pc'] === $pc && !empty($it['nfs_adicionais'])) { $ja = array_map(fn($y) => ltrim((string)$y['numero'], '0'), $todas); $n1 = ltrim((string)($it['numeroNF'] ?? ''), '0'); if ($n1 !== '' && !in_array($n1, $ja, true)) array_unshift($todas, ['numero' => $n1, 'valor' => (float)($it['valorNF'] ?? 0), 'emissao' => '', 'pdf_url' => '']); foreach ($it['nfs_adicionais'] as $x) $todas[] = ['numero' => $x['numero'], 'valor' => (float)($x['valor'] ?? 0), 'emissao' => '', 'pdf_url' => '']; } } catch (Throwable $e) {}
+    if (!$melhor && $todas) $melhor = ['situacao' => 'vinculada', 'id' => '', 'tipo' => 'NFE', 'numero' => $todas[0]['numero'], 'emitente' => '', 'valor' => $todas[0]['valor'], 'emissao' => '', 'recebido_em' => '', 'tem_xml' => false, 'tem_pdf' => false, 'pdf_url' => '', 'frete' => []];
+    if ($melhor) { $melhor['todas'] = $todas; $melhor['soma'] = round(array_sum(array_column($todas, 'valor')), 2); }
     return $melhor;
 }
 

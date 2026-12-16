@@ -87,7 +87,7 @@ if($action==='whatsapp_import_preview' && !empty($_POST['upload_id'])){
         $preview['sem_arquivo']=true;
         if(file_put_contents($importDir.'/'.$t.'.json',json_encode($preview,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE),LOCK_EX)===false)throw new RuntimeException('Não foi possível preparar a prévia.');
     }catch(Throwable $e){rd_up_apagar($t);@unlink($importDir.'/'.$t.'.json');respond(['ok'=>false,'error'=>$e->getMessage()],422);}
-    rd_up_apagar($t);   // anexo não fica no servidor: só os dados lidos
+    if(empty($_POST['manter'])||$format!=='zip')rd_up_apagar($t);   // anexo não fica no servidor (v3.78.1: 'manter' só até a análise de NF/CT-e/boleto do mesmo ZIP)
     wa_import_cleanup($importDir);
     $all=read_items();
     respond(['ok'=>true,'token'=>$t,'formato'=>$format,'totais'=>['pdfs'=>$preview['pdfs'],'pedidos'=>count($preview['pedidos']),'insumos'=>array_sum(array_map(fn($p)=>count($p['insumos']),$preview['pedidos'])),'avisos'=>count($preview['avisos'])],
@@ -190,6 +190,8 @@ if($action==='whatsapp_import_confirm'){
             $row['avisar_modo']=$avisarMap[$pc]['modo'];$row['avisar_para']=$avisarMap[$pc]['lista'];$row['avisar_em']=date('c');
             $row['avisar_por']=(function_exists('rd_login_info')&&is_array(rd_login_info()))?(string)(rd_login_info()['username']??''):'importação';
         }
+        // v3.78.1: forma de pagamento e valor do PC lidos do PDF (não sobrescreve o que foi marcado à mão)
+        if(($row['pagamento_origem']??'')!=='manual'){foreach(['pagamento_cond','pagamento_forma','pagamento_parcelas','valor_pc','data_pc'] as $kp)if(array_key_exists($kp,$p))$row[$kp]=$p[$kp];$row['pagamento_origem']=(string)($p['pagamento_forma']??'')!==''?'pdf':'';}
         // v3.20.0: obra/setor de destino lido do PDF (não sobrescreve o que foi definido à mão)
         if(($row['destino_origem']??'')!=='manual'){
             require_once __DIR__.'/rd_obras.php';

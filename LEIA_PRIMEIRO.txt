@@ -1,3 +1,116 @@
+v3.78.1 — CORRECAO URGENTE: Relatorio gerencial "Resposta invalida do servidor"
+ - A v3.78.0 chamava a funcao do codigo SAP do setor sem carregar o arquivo onde ela esta (erro fatal do PHP). Afetava o Relatorio gerencial e podia afetar a baixa de material. Agora o arquivo e carregado sempre. Instale por cima; nada de data/ e alterado.
+
+v3.78.0 — CODIGO SAP DO SETOR NA SAIDA DE MATERIAL
+ - Cada setor de destino tem agora o codigo SAP (centro de custo): Caldeiraria 4.01.01.03.0040 · Manutencao 5.03.01.01.0006 · Consumo Deposito 4.01.01.03.0038 · Consumo Obras 5.03.01.01.0005 · Manutencao de Veiculos 5.03.01.01.0007.
+ - Novo setor "Manutencao de veiculos" na Saida de material; o codigo aparece ao escolher o setor e e gravado no movimento (baixa).
+ - Relatorio gerencial: nova coluna "Cod. SAP" (tela, impressao e CSV) e agrupamento por setor com o codigo. Exportacao CSV de movimentos do Estoque tambem ganhou a coluna.
+ - Saidas antigas tambem mostram o codigo (calculado pelo nome do setor). Expedicao, Logistica e ADM ficam sem codigo ate voce informar.
+
+=== v3.77.2 — IMPORTADOS: FOTOS ===
+Foto do catálogo agora carrega com ?v=versão (ignora cópia antiga/404 guardada no cache) e, se o arquivo não existir no servidor, mostra "foto indisponível" em vez da imagem quebrada. Confira se a pasta assets/importados tem os 16 arquivos.
+
+=== v3.77.1 — TEMPO DE LIBERAÇÃO: MAIS ROBUSTO ===
+Valida as datas antes de calcular e, se algo falhar no servidor, mostra a mensagem do erro (arquivo e linha) em vez de "Failed to fetch".
+
+=== v3.77.0 — PROTOCOLOS: TEMPO DE LIBERAÇÃO DAS NFs ===
+Protocolo de NFs > aba "⏱ Tempo de liberação": para cada NF, data em que a NF foi recebida na Caixa, chegada ao almoxarifado (início do recebimento do PC), protocolo, data de entrega ao Financeiro e DIAS no almoxarifado. NFs ainda sem entrega contam até hoje. Média/máximo, filtro por período e CSV.
+
+=== v3.76.0 — OBRAS: RETORNO DE MATERIAL / EQUIPAMENTO ===
+Na obra, botão "↩ Registrar retorno": quem emitiu a nota (nós, transportadora, cliente ou sem nota), nota/CT-e anexo, fotos e, se existir, o ENVIO ORIGINAL. Sem envio anterior fica marcado "sem histórico de envio" (nada se perde). Retorno não entra no relatório "enviado para obras" nem nos totais de envios. Não movimenta estoque.
+
+=== v3.75.7 — RELATÓRIO GERENCIAL: SKU E NOME DO PEDIDO DE COMPRA ===
+Nas saídas de itens que entraram por recebimento (código EST-…), o relatório agora busca SKU e descrição na linha do PEDIDO DE COMPRA de origem (pela entrada de recebimento), mesmo quando a saída não traz o PC. Se a linha do PC está sem SKU, o relatório continua em branco: preencha o SKU na linha do pedido.
+
+=== v3.75.6 — INVENTÁRIO: APLICAR SÓ OS ITENS CONTADOS ===
+Numa contagem com muitos itens (escopo TODOS), se você digitou só alguns, o sistema agora oferece "Aplicar SÓ os itens que você contou". Os demais ficam como estão. Antes só dava o erro "N itens ainda sem contagem".
+
+=== v3.75.5 — SCANNER: SEGUNDA NF NO MESMO PEDIDO ===
+Ao ler (QR/código de barras/chave) uma NF num pedido que já tem outra NF, o sistema pergunta: OK = adicionar como segunda NF (a primeira continua); Cancelar = substituir a primeira, como antes.
+As NFs adicionais aparecem no detalhe do pedido e no Protocolo (uma linha por NF).
+
+=== v3.75.4 — DUAS NFs PARA O MESMO PEDIDO ===
+- O detalhe do pedido lista todas as NFs vinculadas ("2 NFs neste pedido: NF 178814 (R$ 1.660,00) + NF 180704 (R$ 1.657,31) = R$ 3.317,31").
+- DANFE só em PDF agora traz valor e data de emissão (antes ficava R$ 0).
+- A 2ª NF do mesmo PC não reescreve mais a forma de pagamento.
+- O PC mostra no cabeçalho só a 1ª NF; as demais aparecem nesse aviso e no Protocolo (uma linha por NF).
+
+=== v3.75.3 — UM ENVIO SÓ: PEDIDOS + NFs + CT-es + BOLETOS ===
+Ao analisar o ZIP do WhatsApp em "Analisar pedidos", o sistema agora mostra a prévia dos PEDIDOS (como sempre, com confirmação) e, logo abaixo, as NFs, CT-es e boletos do mesmo ZIP. Nada é gravado até você confirmar cada bloco.
+
+v3.75.2 - Leitura de PDF em servidor SEM pdftotext (HostGator)
+- Causa do "Sem texto (digitalizado)" em todos os PDFs: o servidor nao tem o programa pdftotext. Agora o sistema le o texto dos PDFs sozinho (novo pdf_texto_lib.php, fontes CID/DANFE/DACTE), alem do leitor de pedidos SAP que ja existia.
+- Documentos do WhatsApp: no ZIP de teste (29) identifica 2 NFs, 2 CT-es e 314 pedidos, igual ao que o pdftotext faz.
+- Caixa de NFs: NF so em PDF volta a ler fornecedor/CNPJ/numero pelo texto do DANFE mesmo sem pdftotext.
+- CT-e sem pdftotext: numero pela chave de acesso (do texto ou do nome do arquivo DACTE_<chave>.pdf); transportadora/remetente so quando a leitura for confiavel, senao ficam "CNPJ ..." / "Conferir no CT-e".
+- Mensagem clara apos analisar: "NADA foi gravado ainda" ou "Nenhuma NF, CT-e ou boleto novo".
+
+v3.75.1 - Importacao: ZIP escolhido no seletor de PDF
+- Se um ZIP for escolhido no campo "Complementar com PDF individual", o sistema agora segue pelo envio de ZIP (limite 1 GB) em vez de recusar com "PDF maior que 30 MB".
+
+v3.75.0 - Protocolo de NFs: um pedido com varias NFs e uma NF com varios pedidos
+- O protocolo agora monta uma linha POR NF (antes era uma por pedido, com uma NF so).
+- Pedido com varias NFs (entrega parcial): cada NF vinculada na Caixa de NFs aparece como linha propria e pode ir no protocolo.
+- NF que cobre varios pedidos: uma linha unica, com todos os PCs ("7002, 7003") e o valor da nota inteira (nao duplica o total).
+- NF digitada so no pedido (fora da Caixa) continua funcionando como antes.
+- Uma NF so entra como candidata quando TODOS os pedidos dela ja foram recebidos (finalizados); se tentar antes, a mensagem diz quais PCs faltam.
+- Vale tambem no PDF, impressao, CSV, e-mail e na tela de assinatura. Protocolos ja gerados nao mudam.
+
+v3.74.0 - Vencimentos a pagar + forma de pagamento na Caixa de NFs
+- Caixa de NFs: nova coluna "Pagamento" (Cartao / Faturado / A vista), lida do XML da NF, e quadro "Vencimentos a pagar" no topo, com as duplicatas das NFs faturadas e os boletos importados, ordenados por vencimento. Botao "Marcar pago".
+- Alerta de vencimento (sino, push e e-mail): 7, 3, 1 e 0 dias antes e repete todo dia enquanto vencido. Usa os mesmos marcos e e-mails do alerta de locacao. Roda com a tela aberta (a cada 30 min) e pelo cron alertas_worker.php (de hora em hora).
+- So entram vencimentos a partir da data de ativacao (primeira verificacao), para nao alertar o historico antigo. Boleto ligado a uma NF substitui a duplicata dela (nao avisa em dobro).
+- O botao "Ler pagamento dos PDFs e NFs" tambem preenche o pagamento das NFs antigas a partir do XML guardado.
+- Locacao: o alerta de devolucao ja existia (v3.41.0) e nao mudou.
+
+v3.73.2 - A NF confirma ou corrige a forma de pagamento do PC
+- Quando a NF e vinculada ao PC, o sistema le o pagamento declarado no XML (duplicatas com vencimento e forma de pagamento). Duplicata a prazo/boleto corrige o PC "cartao" para "a prazo"; forma "cartao de credito" confirma. Prioridade: o que voce marcou a mao > NF > PDF do PC.
+- Indicio fraco (ex.: forma de pagamento estranha) nao muda nada: so aparece o aviso para conferir.
+- Gaveta do pedido: mostra "Divergencia: o PC dizia cartao 3x, a NF veio faturada" e o que foi corrigido. Para desfazer, ajuste a forma e salve (passa a valer o manual).
+- Relatorio de cartao: pedidos corrigidos para faturado saem da lista; aparece um quadro com os corrigidos, os "a confirmar" (ainda sem NF) e os indicios fracos.
+- Botao "Ler pagamento dos PDFs e NFs" tambem reavalia as NFs ja vinculadas (so XML; NF so com PDF nao e conferida).
+
+v3.73.1 - Compras no cartao: mesmas colunas da planilha do Compras (GED)
+- Central de exportacao > "Compras no cartao de credito": agora sai na ordem da planilha: DATA COMPRA, FORNECEDOR, VALOR, CARTAO, QTD PARCELA, PC, NF.
+- Novo botao "Copiar para a planilha": copia as linhas (sem cabecalho) e voce cola com Ctrl+V na primeira linha vazia da planilha. "Baixar CSV" continua, com as mesmas colunas.
+- Campo "Mes" preenche De/Ate. A NF vem do pedido ou da Caixa de NFs (e-mail/WhatsApp) vinculada ao PC.
+- Uma linha por PC. O nome do cartao (ex.: GUSTAVO) vem do campo "Qual cartao" do pedido; se estiver vazio, a coluna sai em branco.
+
+v3.73.0 - ZIP do WhatsApp: NFs, CT-es e boletos
+- Importacao > "Documentos do WhatsApp": envie o ZIP da conversa; cada arquivo e identificado pelo CONTEUDO (nao pelo nome). NF-e (DANFE/XML) vai para a Caixa de NFs (mesmo tratamento do e-mail, com vinculo ao PC); CT-e (DACTE) vai para Rastreios; boleto vai para a lista "Boletos importados".
+- Tela de conferencia com contagem e caixas de marcar: nada e gravado sem confirmar. Arquivos repetidos (mesmo conteudo) sao descartados; reenviar o ZIP nao duplica.
+- Guarda quem enviou e a data da mensagem (lidos da conversa).
+- Boletos (consulta): valor, vencimento, beneficiario, NF citada, linha digitavel (com conferencia dos digitos), vinculo com a NF da Caixa de NFs, alerta de vencido / vence em 7 dias, marcar como pago. Arquivo novo: data/boletos.json.
+- Pedidos de compra do ZIP continuam pelo botao "Analisar pedidos" (sem mudanca). Imagens e PDFs sem texto sao apenas contados (leitura por IA desses ainda nao foi feita).
+
+v3.72.0 - Pagamento do PC e Compras no cartao de credito
+- O sistema passa a guardar, para cada PC, a forma de pagamento e o valor total, lidos do PDF do SAP ("Condicoes de pagamento: CARTAO 2X", "Valor Total", "Data do documento"). Novos PCs importados ja entram com isso.
+- No pedido (gaveta): quadro "Pagamento" logo abaixo do Destino: forma (cartao, a vista/Pix, a prazo, outro), parcelas, valor, qual cartao (opcional) e a data em que foi passado. Vem preenchido do PDF e pode ser corrigido.
+- Pedidos: novo filtro de status "Compras no cartao".
+- Central de exportacao: quadro "Compras no cartao de credito" (De/Ate) -> baixa CSV que abre no Excel (data, PC, fornecedor, parcelas, valor total, valor por parcela, cartao, destino, finalidade, solicitante, NF, itens, total). Botao "Ler pagamento dos PDFs" preenche os pedidos antigos a partir dos PDFs guardados em data/order_pdfs (nao mexe no que foi marcado a mao).
+- Data usada no relatorio: a data em que foi passado (se informada) > data do documento do PC > data da importacao.
+
+v3.71.1 - Biblioteca tecnica: resumo, ficha para imprimir e "onde usa"
+- Resumo no topo (equipamentos, aplicacoes e codigos de filtro, filtros a conferir); botao "Imprimir ficha" (oleos + filtros do equipamento, A4); clicar num codigo de filtro mostra todos os equipamentos que usam o mesmo codigo.
+- A tela abre num equipamento que ja tem oleo e filtro. Visual igual ao do sistema (mesmos cards, abas e tabelas); testado em tela larga e celular.
+
+v3.71.0 - Biblioteca tecnica de manutencao (SO CONSULTA)
+- Novo item no menu "Biblioteca tecnica" (Oleos e filtros), com 3 abas: Por equipamento (oleos/fluidos + filtros do equipamento numa tela), Oleos e fluidos (matriz equipamento x sistema, com busca: 15W40, ISO VG 220, DOT4...) e Filtros (busca por codigo/equipamento/fabricante; filtros de conjunto, fabricante e situacao; exporta CSV).
+- Dados vem das planilhas "Relacao Equipamentos x Oleos" (27 equipamentos) e "Filtros controle" (229 aplicacoes, 139 codigos), gravados em biblioteca/*.json. Nada e gravado pelo modulo: nao altera estoque, pedidos nem cadastros.
+- Quem tem acesso a Estoque (listar) ve o modulo. Para atualizar a lista, substitua os 2 JSON de biblioteca/.
+- Obs.: 16 filtros estao "a conferir" na planilha (sem fabricante/divergente) e ficam marcados assim.
+
+v3.70.4 - Oleos em BALDE (BD) no estoque
+- Estoque > Cadastros duplicados: novo quadro "Oleos controlados em litros -> balde (BD)" lista cada oleo com saldo/custo de hoje e como fica (1 BD = 20 L). Um clique converte: saldo, reservado, minimo/maximo, custo medio e TODO o historico de entradas/saidas do item (valor em R$ nao muda). Grava backup em data/estoque/ antes.
+- Nao converte: itens com outro tamanho na descricao (ex.: 5,0 LT, 4 LTS) e itens cujo custo por litro parece preco de balde (ex.: oleo hidraulico 150) — aparecem na lista para conferir.
+- Depois de convertido, PC em LITRO entra no estoque ja dividido por 20 (e o preco x 20); PC em BALDE/BD entra direto. As saidas passam a ser em BD.
+- Saidas de 1 L viram 0,05 BD: o sistema aceita fracao.
+
+v3.70.3 - Caixa de NFs: o Fornecedor da lista mostra o fornecedor da nota, nao quem enviou o e-mail
+- NF que chega so em PDF (sem XML) gravava o NOME DE QUEM ENVIOU o e-mail na coluna Fornecedor. Agora o sistema le o PDF (pdftotext, sem IA): fornecedor, CNPJ, numero e serie (pela chave de acesso validada).
+- Notas antigas sao corrigidas sozinhas ao abrir a tela (1 vez por nota). Se o PDF nao puder ser lido, a coluna fica vazia em vez de mostrar o nome da pessoa.
+- Precisa de pdftotext no servidor (poppler-utils); sem ele, a leitura por IA continua preenchendo como antes.
+
 v3.70.2 - Botao "Trocar / anexar NF (PDF ou foto)" direto no bloco "Anexos do pedido" (no topo da gaveta), sem precisar rolar ate o fim.
 
 v3.70.1 - Trocar a NF por PDF agora relê os dados

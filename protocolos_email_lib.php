@@ -58,9 +58,9 @@ function pem_email_montar(array $p, string $url, string $expira, bool $assinado 
     $lin = ''; $txt = '';
     foreach (array_slice($p['linhas'], 0, 60) as $l) {
         $val = prt_valor($l['valorNF'] ?? '');
-        $lin .= '<tr><td style="padding:9px 12px;border-top:1px solid #eef1f5;' . $F . 'font-size:13px"><b>' . $h($l['numeroNF']) . '</b><div style="font-size:12px;color:#667085">' . $h($l['fornecedor']) . ' · PC ' . $h($l['pc']) . '</div></td>'
+        $lin .= '<tr><td style="padding:9px 12px;border-top:1px solid #eef1f5;' . $F . 'font-size:13px"><b>' . $h($l['numeroNF']) . '</b><div style="font-size:12px;color:#667085">' . $h($l['fornecedor']) . ' · PC ' . $h(($l['pc_exib'] ?? $l['pc'])) . '</div></td>'
             . '<td align="right" style="padding:9px 12px;border-top:1px solid #eef1f5;' . $F . 'font-size:13px;white-space:nowrap">' . ($val > 0 ? $h(pem_brl($val)) : '—') . '</td></tr>';
-        $txt .= '• NF ' . $l['numeroNF'] . ' — ' . $l['fornecedor'] . ' — PC ' . $l['pc'] . ($val > 0 ? ' — ' . pem_brl($val) : '') . "\n";
+        $txt .= '• NF ' . $l['numeroNF'] . ' — ' . $l['fornecedor'] . ' — PC ' . ($l['pc_exib'] ?? $l['pc']) . ($val > 0 ? ' — ' . pem_brl($val) : '') . "\n";
     }
     $mais = count($p['linhas']) > 60 ? '<tr><td colspan="2" style="padding:8px 12px;font-size:12px;color:#667085;' . $F . '">…e mais ' . (count($p['linhas']) - 60) . ' nota(s) — veja todas no PDF.</td></tr>' : '';
     $kpi = fn($n, $t) => '<td width="50%" style="padding:0 4px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fff;border:1px solid #e3e8ef;border-radius:10px"><tr><td align="center" style="padding:12px 6px;' . $F . '"><div style="font-size:20px;font-weight:700;color:#0b1f3a">' . $h($n) . '</div><div style="font-size:11px;color:#667085;text-transform:uppercase;letter-spacing:.6px;padding-top:3px">' . $h($t) . '</div></td></tr></table></td>';

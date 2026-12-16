@@ -24,7 +24,7 @@ function pas_resumo(array $p, array $l): array {
     $v = prt_view($p);
     return ['id' => $p['id'], 'destinatario' => $p['destinatario'], 'criado_em' => $p['criado_em'], 'obs' => $p['obs'] ?? '', 'status' => $p['status'], 'qtd_nfs' => $v['qtd_nfs'], 'total_valor' => $v['total_valor'],
         'expira_em' => $l['expira_em'],
-        'linhas' => array_map(fn($x) => ['pc' => $x['pc'], 'fornecedor' => $x['fornecedor'], 'numeroNF' => $x['numeroNF'], 'serieNF' => $x['serieNF'] ?? '', 'emissaoNF' => $x['emissaoNF'] ?? '', 'valorNF' => $x['valorNF'] ?? ''], $p['linhas'])];
+        'linhas' => array_map(fn($x) => ['pc' => $x['pc_exib'] ?? $x['pc'], 'fornecedor' => $x['fornecedor'], 'numeroNF' => $x['numeroNF'], 'serieNF' => $x['serieNF'] ?? '', 'emissaoNF' => $x['emissaoNF'] ?? '', 'valorNF' => $x['valorNF'] ?? ''], $p['linhas'])];
 }
 /** Estado do link: ok | usado | expirado | revogado | cancelado */
 function pas_estado(array $p, array $l): string {

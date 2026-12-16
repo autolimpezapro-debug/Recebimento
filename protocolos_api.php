@@ -10,6 +10,17 @@ $prtMet = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($prtMet === 'GET') {
     switch ($action) {
         case 'protocolos_email_config': respond(['ok' => true, 'config' => pem_config(), 'smtp_ok' => (alt_config()['metodo'] === 'smtp' ? alt_config()['smtp_host'] !== '' : true)]);
+        case 'protocolos_tempos':
+            try { $t = prt_tempos(prt_read(), read_items(), (string)($_GET['ini'] ?? ''), (string)($_GET['fim'] ?? '')); }
+            catch (Throwable $e) { respond(['ok' => false, 'error' => 'Não foi possível calcular o tempo de liberação: ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'], 500); }
+            if (!empty($_GET['csv'])) {
+                header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="tempo_liberacao_nfs.csv"'); echo "\xEF\xBB\xBF";
+                $o = fopen('php://output', 'w'); $f = fn($v) => $v === '' || $v === null ? '' : implode('/', array_reverse(explode('-', (string)$v)));
+                fputcsv($o, ['NF', 'Série', 'PC', 'Fornecedor', 'Valor', 'Emissão', 'NF recebida (Caixa)', 'Chegada ao almoxarifado', 'Fonte da chegada', 'Protocolo', 'Protocolo criado', 'Entregue ao Financeiro', 'Assinado', 'Situação', 'Dias no almoxarifado'], ';');
+                foreach ($t['linhas'] as $r) fputcsv($o, [$r['nf'], $r['serie'], $r['pc'], $r['fornecedor'], $r['valor'], $f($r['emissao']), $f($r['nf_recebida_em']), $f($r['chegada']), $r['chegada_fonte'], $r['protocolo'], $f($r['protocolo_criado']), $f($r['entregue_em']), $f($r['assinado_em']), $r['situacao'], $r['dias_almoxarifado']], ';');
+                exit;
+            }
+            respond(['ok' => true] + $t);
         case 'protocolos_painel': respond(['ok' => true] + prt_painel(prt_read(), read_items()));
         case 'protocolos_arquivo': prt_doc_servir(prt_read());
         case 'protocolos_pdf': case 'protocolos_csv':

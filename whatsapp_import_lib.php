@@ -237,6 +237,23 @@ function wa_os_via_ia($texto){
         return ['os'=>$os,'equipamento'=>$eq];
     }catch(Throwable $e){error_log('OS via IA: '.$e->getMessage());return $vazio;}
 }
+/**
+ * v3.78.1: forma de pagamento e valor total lidos do PDF do PC (SAP): "Condições de pagamento: CARTAO 2X", "Valor Total: R$ 2.237,53".
+ * forma: cartao | avista | prazo | outro. Nunca inventa: sem a linha no PDF, devolve vazio.
+ */
+function wa_pagamento_extrair($text){
+    $r=['pagamento_cond'=>'','pagamento_forma'=>'','pagamento_parcelas'=>0,'valor_pc'=>null,'data_pc'=>''];
+    if(preg_match('/Data\s+do\s+documento:\s*(\d{2})\/(\d{2})\/(\d{4})/iu',(string)$text,$d))$r['data_pc']=$d[3].'-'.$d[2].'-'.$d[1];   // data em que o PC foi emitido no SAP
+    if(preg_match('/Condi[çc][õo]es\s+de\s+pagamento:[ \t]*(.+)/iu',(string)$text,$m)){
+        $c=trim(preg_replace('/\s+/u',' ',$m[1])); $r['pagamento_cond']=mb_substr($c,0,80);
+        if(preg_match('/CART[AÃ]O/iu',$c)){ $r['pagamento_forma']='cartao'; $r['pagamento_parcelas']=preg_match('/(\d{1,2})\s*X/iu',$c,$k)?(int)$k[1]:1; }
+        elseif(preg_match('/^\s*(?:A\s*VISTA|PIX|ANTECIPAD)/iu',$c))$r['pagamento_forma']='avista';
+        elseif(preg_match('/\d/u',$c))$r['pagamento_forma']='prazo';
+        else $r['pagamento_forma']='outro';
+    }
+    if(preg_match('/Valor\s+Total:\s*R\$\s*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/iu',(string)$text,$m))$r['valor_pc']=(float)str_replace(',','.',str_replace('.','',$m[1]));
+    return $r;
+}
 function wa_pc_from_pdf($pdf,$filename){
     $lines=wa_pdf_extract($pdf);
     $text=implode("\n",array_column($lines,'line'));
@@ -269,7 +286,8 @@ function wa_pc_from_pdf($pdf,$filename){
     // Quando o mesmo SKU aparece em várias linhas, não misturar silenciosamente.
     $used=[];foreach($items as &$i){$k=$i['id'];$n=$used[$k]??0;$used[$k]=$n+1;if($n)$i['id'].='_'.($n+1);}unset($i);
     $osx=wa_os_extrair($observacoes.' '.$destination);   // v3.32.0: só observações/finalidade (o resto do PDF tem preços, CNPJ etc.)
-    return ['pc'=>$pc,'fornecedor'=>$supplier,'cnpj'=>$cnpj,'comprador'=>$buyer,'solicitante'=>$requester,'destino'=>$destination,'observacoes'=>mb_substr($observacoes,0,600),'os'=>$osx['os'],'equipamento'=>$osx['equipamento'],'insumos'=>$items,'pdf'=>$filename,'pdf_hash'=>hash('sha256',$pdf),'texto_extraido'=>count($lines)>10];
+    $pg=wa_pagamento_extrair($text);
+    return $pg+['pc'=>$pc,'fornecedor'=>$supplier,'cnpj'=>$cnpj,'comprador'=>$buyer,'solicitante'=>$requester,'destino'=>$destination,'observacoes'=>mb_substr($observacoes,0,600),'os'=>$osx['os'],'equipamento'=>$osx['equipamento'],'insumos'=>$items,'pdf'=>$filename,'pdf_hash'=>hash('sha256',$pdf),'texto_extraido'=>count($lines)>10];
 }
 /* ------------------------------------------------------------------ */
 /* Fallback Gemini: quando o parser nativo não conclui a leitura       */

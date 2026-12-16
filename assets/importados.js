@@ -30,7 +30,8 @@ async function importadosInit() {
   } catch (e) { impEl('impGrid').innerHTML = `<div class="empty">${impH(e.message)}</div>`; }
 }
 
-function impFoto(i) { return i.foto ? impH(i.foto) : ''; }
+function impFoto(i) { return i.foto ? impH(i.foto) + (i.foto.indexOf('?') < 0 ? '?v=' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '') : '') : ''; }   // v3.78.1: ?v= evita foto antiga/404 guardada no cache
+function impFotoErro(img) { const p = img.parentNode; if (p) p.innerHTML = '<span>📷<br>foto indisponível</span>'; }
 
 function impRender() {
   const t = IMP.itens;
@@ -52,7 +53,7 @@ function impRender() {
     const pct = Math.min(100, i.saldo / max * 100), pd = Math.min(100, i.disparo / max * 100);
     const cons = IMP.meses.map(m => i.consumo[m] || 0), cmax = Math.max(...cons, 1);
     return `<article class="imp-card ${IMP_COR[i.status]}" onclick="impAbrir('${impH(i.codigo)}')" tabindex="0">
-      <div class="imp-foto">${i.foto ? `<img src="${impFoto(i)}" alt="${impH(i.nome)}" loading="lazy">` : '<span>📷<br>sem foto</span>'}
+      <div class="imp-foto">${i.foto ? `<img src="${impFoto(i)}" alt="${impH(i.nome)}" loading="lazy" onerror="impFotoErro(this)">` : '<span>📷<br>sem foto</span>'}
         <span class="imp-badge ${IMP_COR[i.status]}">${impH(i.status)}</span></div>
       <div class="imp-body">
         <small><code>${impH(i.codigo)}</code>${i.fabricavel ? ' · fabricação interna' : ' · importado China'}</small>
@@ -91,7 +92,7 @@ function impFicha() {
   impEl('impFichaTitulo').textContent = i.nome;
   impEl('impFichaBody').innerHTML = `
   <div class="imp-ficha-top">
-    <div class="imp-ficha-foto">${i.foto ? `<img src="${impFoto(i)}" alt="">` : '<span>📷 sem foto</span>'}
+    <div class="imp-ficha-foto">${i.foto ? `<img src="${impFoto(i)}" alt="" onerror="impFotoErro(this)">` : '<span>📷 sem foto</span>'}
       <label class="button ghost small">📷 Trocar foto<input type="file" accept="image/*" hidden onchange="impEnviarFoto(this)"></label>
       ${i.foto_trocada && i.foto_original ? `<button type="button" class="button ghost small" onclick="impRestaurarFoto()">↺ Voltar à foto original da planilha</button>` : ''}</div>
     <div>

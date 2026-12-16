@@ -57,15 +57,54 @@ function prt_em_uso(array $d): array {
     }
     return $uso;
 }
-/** Pedidos já recebidos (finalizados). Com NF e ainda sem protocolo = candidatos; sem NF = pendência para o Recebimento corrigir. */
+function prt_nf_norm(string $n): string { $x = ltrim(mb_strtoupper(trim($n)), '0'); return $x === '' ? '0' : $x; }
+/**
+ * v3.78.1 — Todas as NFs possíveis para protocolo, UMA LINHA POR NF (não por pedido):
+ *  - pedido com várias NFs (entrega parcial): cada NF vinculada na Caixa de NFs vira uma linha;
+ *  - NF que cobre vários pedidos (consolidada): uma linha só, com todos os PCs ("5000, 5001"), valor da nota inteira;
+ *  - NF digitada à mão no pedido e que não está na Caixa continua valendo como antes.
+ * 'pronta' = todos os pedidos da NF já foram recebidos (finalizados).
+ */
+function prt_todas_linhas(array $items): array {
+    $porPc = []; foreach ($items as $it) $porPc[(int)$it['pc']] = $it;
+    $fin = fn($it) => $it && ($it['recebimento_estado'] ?? '') === 'finalizado' && !empty($it['recebimento_finalizado_em']);
+    $out = []; $cobertos = [];
+    try { require_once __DIR__ . '/nfmail_lib.php'; $notas = nfm_read()['notas']; } catch (Throwable $e) { $notas = []; }
+    foreach ($notas as $n) {
+        if (($n['tipo'] ?? '') !== 'NFE' || ($n['status'] ?? '') !== 'VINCULADA' || !empty($n['cancelada']) || (int)($n['pc'] ?? 0) <= 0 || trim((string)($n['numero'] ?? '')) === '') continue;
+        $pcs = array_values(array_unique(array_merge([(int)$n['pc']], array_map('intval', $n['pcs_extra'] ?? [])))); $it = $porPc[$pcs[0]] ?? null; if (!$it) continue;
+        $nf = ltrim((string)$n['numero'], '0') ?: (string)$n['numero'];
+        $linha = ['pc' => $pcs[0], 'pcs' => $pcs, 'pc_exib' => implode(', ', $pcs), 'fornecedor' => prt_str($it['fornecedor'] ?? ($n['emitente_nome'] ?? ''), 120),
+            'numeroNF' => prt_str($nf, 40), 'serieNF' => prt_str($n['serie'] ?? '', 10), 'emissaoNF' => prt_str($n['emissao'] ?? '', 20),
+            'valorNF' => ($n['valor'] ?? 0) ? number_format((float)$n['valor'], 2, '.', '') : '', 'chaveNF' => preg_replace('/\D/', '', (string)($n['chave'] ?? '')),
+            'data' => (string)($it['data'] ?? ''), 'solicitante' => prt_str($it['solicitante'] ?? '', 80), 'consolidada' => count($pcs) > 1, 'origem' => 'caixa', 'nf_recebida_em' => substr((string)($n['recebido_em'] ?? ''), 0, 10)];
+        $linha['pronta'] = true; foreach ($pcs as $p) if (!$fin($porPc[$p] ?? null)) $linha['pronta'] = false;
+        $out[prt_chave($pcs[0], $linha['numeroNF'], $linha['serieNF'])] = $linha;
+        foreach ($pcs as $p) $cobertos[$p][prt_nf_norm($linha['numeroNF'])] = true;
+    }
+    foreach ($items as $it) {   // NF digitada no pedido e que a Caixa não conhece
+        $nf = trim((string)($it['numeroNF'] ?? '')); $pc = (int)$it['pc']; if ($nf === '' || isset($cobertos[$pc][prt_nf_norm($nf)])) continue;
+        $l = prt_linha($it) + ['pcs' => [$pc], 'pc_exib' => (string)$pc, 'consolidada' => false, 'origem' => 'pedido']; $l['pronta'] = $fin($it);
+        $out[prt_chave($pc, $nf, (string)($it['serieNF'] ?? ''))] = $l;
+    }
+    foreach ($items as $it) {   // v3.78.1: NFs adicionais lidas por QR/chave no pedido
+        $pc = (int)$it['pc'];
+        foreach (($it['nfs_adicionais'] ?? []) as $x) {
+            $nf = trim((string)($x['numero'] ?? '')); if ($nf === '' || isset($cobertos[$pc][prt_nf_norm($nf)])) continue;
+            $l = prt_linha($it); $l['numeroNF'] = prt_str($nf, 40); $l['serieNF'] = prt_str($x['serie'] ?? '', 10); $l['chaveNF'] = (string)($x['chave'] ?? ''); $l['emissaoNF'] = ''; $l['valorNF'] = !empty($x['valor']) ? number_format((float)$x['valor'], 2, '.', '') : '';
+            $l += ['pcs' => [$pc], 'pc_exib' => (string)$pc, 'consolidada' => false, 'origem' => 'pedido']; $l['pronta'] = $fin($it);
+            $out[prt_chave($pc, $nf, $l['serieNF'])] = $l;
+        }
+    }
+    return $out;
+}
+/** Pedidos já recebidos. Com NF e ainda sem protocolo = candidatos; sem NF nenhuma = pendência para o Recebimento corrigir. */
 function prt_candidatos(array $items, array $d): array {
-    $uso = prt_em_uso($d); $cand = []; $semNf = [];
+    $uso = prt_em_uso($d); $cand = []; $semNf = []; $todas = prt_todas_linhas($items); $comNf = [];
+    foreach ($todas as $k => $l) { foreach ($l['pcs'] as $p) $comNf[$p] = true; if ($l['pronta'] && !isset($uso[$k])) $cand[] = $l; }
     foreach ($items as $it) {
-        if (($it['recebimento_estado'] ?? '') !== 'finalizado' || empty($it['recebimento_finalizado_em'])) continue;
-        $nf = trim((string)($it['numeroNF'] ?? ''));
-        if ($nf === '') { $semNf[] = ['pc' => (int)$it['pc'], 'fornecedor' => (string)$it['fornecedor'], 'data' => (string)$it['data']]; continue; }
-        if (isset($uso[prt_chave((int)$it['pc'], $nf, (string)($it['serieNF'] ?? ''))])) continue;
-        $cand[] = prt_linha($it);
+        if (($it['recebimento_estado'] ?? '') !== 'finalizado' || empty($it['recebimento_finalizado_em']) || isset($comNf[(int)$it['pc']])) continue;
+        $semNf[] = ['pc' => (int)$it['pc'], 'fornecedor' => (string)$it['fornecedor'], 'data' => (string)$it['data']];
     }
     usort($cand, fn($a, $b) => strcmp($b['data'], $a['data']) ?: ($b['pc'] <=> $a['pc']));
     return ['candidatos' => $cand, 'sem_nf' => $semNf];
@@ -117,18 +156,17 @@ function prt_painel(array $d, array $items): array {
 function prt_criar(array &$d, array $in, array $items, string $user): array {
     $sel = array_slice((array)($in['linhas'] ?? []), 0, 300);
     if (!$sel) prt_fail('Selecione ao menos um pedido com NF.');
-    $uso = prt_em_uso($d); $linhas = []; $vistos = [];
-    $porPc = []; foreach ($items as $it) $porPc[(int)$it['pc']] = $it;
+    $uso = prt_em_uso($d); $linhas = []; $vistos = []; $todas = prt_todas_linhas($items);
     foreach ($sel as $s) {
-        $pc = (int)($s['pc'] ?? 0); $it = $porPc[$pc] ?? null;
-        if (!$it) prt_fail('Pedido ' . $pc . ' não encontrado.');
-        if (($it['recebimento_estado'] ?? '') !== 'finalizado') prt_fail('O pedido ' . $pc . ' ainda não foi recebido (finalizado).');
-        $nf = trim((string)($it['numeroNF'] ?? ''));
-        if ($nf === '') prt_fail('O pedido ' . $pc . ' não tem número de NF informado. Cadastre a NF no pedido antes.');
-        $k = prt_chave($pc, $nf, (string)($it['serieNF'] ?? ''));
+        $pc = (int)($s['pc'] ?? 0); $nfS = trim((string)($s['numeroNF'] ?? '')); $k = null;
+        if ($nfS !== '') { $k = prt_chave($pc, $nfS, (string)($s['serieNF'] ?? '')); if (!isset($todas[$k])) { $k = null; foreach ($todas as $kk => $l) if ($l['pc'] === $pc && prt_nf_norm($l['numeroNF']) === prt_nf_norm($nfS)) { $k = $kk; break; } } }
+        else foreach ($todas as $kk => $l) if ($l['pc'] === $pc && !isset($uso[$kk])) { $k = $kk; break; }   // cliente antigo: só o PC
+        if ($k === null) { $existe = false; foreach ($items as $it) if ((int)$it['pc'] === $pc) $existe = true; prt_fail($existe ? 'O pedido ' . $pc . ' não tem NF informada nem vinculada na Caixa de NFs. Cadastre a NF antes.' : 'Pedido ' . $pc . ' não encontrado.'); }
+        $l = $todas[$k];
+        if (!$l['pronta']) prt_fail('A NF ' . $l['numeroNF'] . ' ainda tem pedido não recebido (finalizado): PC ' . $l['pc_exib'] . '.');
         if (isset($vistos[$k])) continue; $vistos[$k] = 1;
-        if (isset($uso[$k])) prt_fail('A NF ' . $nf . ' do pedido ' . $pc . ' já está no protocolo ' . $uso[$k] . '.');
-        $linhas[] = prt_linha($it);
+        if (isset($uso[$k])) prt_fail('A NF ' . $l['numeroNF'] . ' do pedido ' . $pc . ' já está no protocolo ' . $uso[$k] . '.');
+        unset($l['pronta']); $linhas[] = $l;
     }
     usort($linhas, fn($a, $b) => strcmp($a['fornecedor'], $b['fornecedor']) ?: strcmp($a['numeroNF'], $b['numeroNF']));
     $d['seq'] = (int)$d['seq'] + 1;
@@ -252,7 +290,7 @@ function prt_html_impressao(array $p): string {
     foreach ($p['linhas'] as $i => $l) {
         $val = prt_valor($l['valorNF']);
         $nf = $e($l['numeroNF']) . ($l['serieNF'] !== '' ? ' <small>/ s.' . $e($l['serieNF']) . '</small>' : '');
-        $linhas .= '<tr><td class="c">' . ($i + 1) . '</td><td><b>' . $nf . '</b></td><td class="c">' . $e($l['pc']) . '</td><td>' . $e($l['fornecedor']) . '</td><td class="c">'
+        $linhas .= '<tr><td class="c">' . ($i + 1) . '</td><td><b>' . $nf . '</b></td><td class="c">' . $e($l['pc_exib'] ?? $l['pc']) . '</td><td>' . $e($l['fornecedor']) . '</td><td class="c">'
             . $e($fmtD($l['emissaoNF'])) . '</td><td class="c">' . $e($fmtD($l['data'])) . '</td><td class="r">' . ($val > 0 ? $e($money($val)) : '—') . '</td><td class="ck"></td></tr>';
     }
     $via = function (string $titulo) use ($e, $p, $v, $linhas, $money, $fmtD): string {
@@ -388,7 +426,7 @@ function prt_pdf(array $p): string {
         foreach ($p['linhas'] as $i => $l) {
             if ($y + 18 > $H - 50) { $pdf->page(); $y = 44; $cab(); $cabTab(); }
             $val = prt_valor($l['valorNF'] ?? '');
-            $cel = [(string)($i + 1), $l['numeroNF'] . ($l['serieNF'] !== '' ? ' / s.' . $l['serieNF'] : ''), (string)$l['pc'], $l['fornecedor'], $fmtD($l['emissaoNF']), $fmtD($l['data']), $val > 0 ? $money($val) : '—', ''];
+            $cel = [(string)($i + 1), $l['numeroNF'] . ($l['serieNF'] !== '' ? ' / s.' . $l['serieNF'] : ''), (string)($l['pc_exib'] ?? $l['pc']), $l['fornecedor'], $fmtD($l['emissaoNF']), $fmtD($l['data']), $val > 0 ? $money($val) : '—', ''];
             $x = $mx; $pdf->rect($mx, $y, $cw, 18, 0.4);
             foreach ($col as $k => [$t, $w, $al]) {
                 if ($k > 0) $pdf->line($x, $y, $x, $y + 18, 0.4);
@@ -424,6 +462,38 @@ function prt_pdf(array $p): string {
 function prt_csv(array $p): string {
     $q = fn($v) => '"' . str_replace('"', '""', (string)$v) . '"';
     $o = "\xEF\xBB\xBF" . implode(';', array_map($q, ['Protocolo', 'Item', 'NF', 'Série', 'Pedido (PC)', 'Fornecedor', 'Emissão', 'Recebido em', 'Valor da NF', 'Chave de acesso'])) . "\r\n";
-    foreach ($p['linhas'] as $i => $l) $o .= implode(';', array_map($q, [$p['id'], $i + 1, $l['numeroNF'], $l['serieNF'], $l['pc'], $l['fornecedor'], $l['emissaoNF'], $l['data'], $l['valorNF'], $l['chaveNF']])) . "\r\n";
+    foreach ($p['linhas'] as $i => $l) $o .= implode(';', array_map($q, [$p['id'], $i + 1, $l['numeroNF'], $l['serieNF'], ($l['pc_exib'] ?? $l['pc']), $l['fornecedor'], $l['emissaoNF'], $l['data'], $l['valorNF'], $l['chaveNF']])) . "\r\n";
     return $o;
+}
+
+
+/** v3.78.1 — Relatório de TEMPO de liberação das NFs: quando a NF/material chegou, quando foi entregue (protocolo) e quantos dias ficou no almoxarifado. Só leitura.
+ *  Chegada = início do recebimento do PC (material + NF físicos); se não houver, a data em que a NF entrou na Caixa. Entrega = data de entrega ao Financeiro do protocolo; sem entrega, conta até hoje (em aberto). */
+function prt_tempos(array $d, array $items, string $ini = '', string $fim = ''): array {
+    $porPc = []; foreach ($items as $it) $porPc[(int)$it['pc']] = $it;
+    $prot = [];
+    foreach ($d['protocolos'] as $p) foreach ($p['linhas'] ?? [] as $l) $prot[prt_chave((int)($l['pc'] ?? 0), (string)($l['numeroNF'] ?? ''), (string)($l['serieNF'] ?? ''))] = $p;
+    $dia = fn($v) => (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string)$v, $mm) && checkdate((int)$mm[2], (int)$mm[3], (int)$mm[1])) ? substr((string)$v, 0, 10) : '';   // v3.78.1: só datas válidas
+    $hoje = date('Y-m-d'); $diff = fn($a, $b) => (int)round((strtotime($b . ' 12:00:00') - strtotime($a . ' 12:00:00')) / 86400);
+    $rows = [];
+    foreach (prt_todas_linhas($items) as $k => $l) {
+        $ini_rec = []; $fin_rec = [];
+        foreach ($l['pcs'] as $pc) { $x = $porPc[$pc] ?? []; if ($dia($x['recebimento_iniciado_em'] ?? '')) $ini_rec[] = $dia($x['recebimento_iniciado_em']); if ($dia($x['recebimento_finalizado_em'] ?? '')) $fin_rec[] = $dia($x['recebimento_finalizado_em']); }
+        $nfRec = $dia($l['nf_recebida_em'] ?? '');
+        $chegada = $ini_rec ? min($ini_rec) : $nfRec; $fonte = $ini_rec ? 'recebimento do PC' : ($nfRec ? 'entrada na Caixa de NFs' : '');
+        if ($chegada === '') continue;
+        if (($ini !== '' && $chegada < $ini) || ($fim !== '' && $chegada > $fim)) continue;
+        $p = $prot[$k] ?? null; $entr = $p ? $dia($p['entregue_em'] ?? '') : '';
+        $fimDias = $entr !== '' ? $entr : $hoje;
+        $rows[] = ['nf' => $l['numeroNF'], 'serie' => $l['serieNF'], 'pc' => $l['pc_exib'], 'fornecedor' => $l['fornecedor'], 'valor' => $l['valorNF'], 'emissao' => $dia($l['emissaoNF']),
+            'nf_recebida_em' => $nfRec, 'chegada' => $chegada, 'chegada_fonte' => $fonte, 'recebimento_finalizado' => $fin_rec ? max($fin_rec) : '',
+            'protocolo' => $p['id'] ?? '', 'protocolo_criado' => $p ? $dia($p['criado_em'] ?? '') : '', 'entregue_em' => $entr, 'assinado_em' => $p ? $dia($p['assinado_em'] ?? '') : '',
+            'situacao' => $entr !== '' ? 'Entregue' : ($p ? 'Protocolo gerado, não entregue' : 'Ainda no almoxarifado (sem protocolo)'), 'em_aberto' => $entr === '',
+            'dias_almoxarifado' => max(0, $diff($chegada, $fimDias)), 'dias_ate_protocolo' => $p ? max(0, $diff($chegada, $dia($p['criado_em'] ?? '') ?: $hoje)) : null];
+    }
+    usort($rows, fn($a, $b) => [$b['em_aberto'], $b['dias_almoxarifado']] <=> [$a['em_aberto'], $a['dias_almoxarifado']]);
+    $ent = array_values(array_filter($rows, fn($r) => !$r['em_aberto'])); $ab = array_values(array_filter($rows, fn($r) => $r['em_aberto']));
+    $med = fn($a) => $a ? round(array_sum(array_column($a, 'dias_almoxarifado')) / count($a), 1) : null;
+    return ['linhas' => $rows, 'resumo' => ['total' => count($rows), 'entregues' => count($ent), 'em_aberto' => count($ab), 'media_dias_entregues' => $med($ent), 'maximo_dias_entregues' => $ent ? max(array_column($ent, 'dias_almoxarifado')) : null,
+        'media_dias_em_aberto' => $med($ab), 'maximo_dias_em_aberto' => $ab ? max(array_column($ab, 'dias_almoxarifado')) : null]];
 }
