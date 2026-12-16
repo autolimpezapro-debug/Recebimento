@@ -36,6 +36,7 @@ const RD_MODULOS = [
     'pedidos'       => 'Pedidos de compra',
     'importacao'    => 'Importação de pedidos',
     'estoque'       => 'Estoque',
+    'epi'           => 'EPI (Segurança do Trabalho)',
     'etiquetas'     => 'Etiquetas e identificação',
     'coletas'       => 'Coletas',
     'agenda'        => 'Agenda',
@@ -104,6 +105,7 @@ function rd_perfis_padrao(): array {
                 'pedidos' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'status', 'iniciar', 'finalizar', 'aprovar', 'reabrir', 'anexar', 'baixar', 'exportar', 'historico'],
                 'importacao' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'historico'],
                 'estoque' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'status', 'finalizar', 'aprovar', 'anexar', 'baixar', 'exportar', 'imprimir', 'historico', 'admin'],
+                'epi' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'aprovar', 'imprimir', 'exportar', 'historico'],
                 'etiquetas' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'imprimir', 'exportar', 'historico', 'baixar', 'admin'],
                 'coletas' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'status', 'anexar', 'exportar', 'historico'],
                 'agenda' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'status', 'finalizar', 'historico'],
@@ -136,6 +138,7 @@ function rd_perfis_padrao(): array {
                 'dashboard' => ['ver', 'listar', 'detalhe'],
                 'pedidos' => ['ver', 'listar', 'detalhe'],
                 'estoque' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'status', 'finalizar', 'anexar', 'exportar', 'imprimir', 'historico'],
+                'epi' => ['ver', 'listar', 'detalhe', 'editar', 'aprovar', 'imprimir', 'historico'],
                 'etiquetas' => ['ver', 'listar', 'detalhe', 'criar', 'editar', 'imprimir', 'exportar', 'historico'],
                 'notificacoes' => ['ver', 'listar', 'historico'],
                 'exportacao' => ['ver', 'listar', 'exportar'],
@@ -167,11 +170,20 @@ function rd_perfis_padrao(): array {
                 'pedidos' => ['ver', 'listar', 'detalhe'],
             ]),
         ],
+        'seguranca' => [
+            'nome' => 'Segurança do Trabalho',
+            'descricao' => 'Requisição de EPI: solicita EPI para os colaboradores, acompanha o atendimento e imprime a ficha de EPI. Não libera material.',
+            'escopo' => 'todos',
+            'perm' => $mk([
+                'epi' => ['ver', 'listar', 'detalhe', 'criar', 'imprimir', 'historico'],
+                'notificacoes' => ['ver', 'listar', 'historico'],
+            ]),
+        ],
         'visualizador' => [
             'nome' => 'Visualizador (somente leitura)',
             'descricao' => 'Vê todos os módulos operacionais — pedidos, estoque, importados, ferramentas, locações, coletas, agenda, indicadores — sem criar, editar, excluir, finalizar nem exportar. Não acessa Administração nem Usuários.',
             'escopo' => 'todos',
-            'perm' => $mk(array_fill_keys(['dashboard', 'pedidos', 'importacao', 'estoque', 'etiquetas', 'coletas', 'agenda', 'exportacao', 'notificacoes'], ['ver', 'listar', 'detalhe', 'historico'])),
+            'perm' => $mk(array_fill_keys(['dashboard', 'pedidos', 'importacao', 'estoque', 'epi', 'etiquetas', 'coletas', 'agenda', 'exportacao', 'notificacoes'], ['ver', 'listar', 'detalhe', 'historico'])),
         ],
         'consulta' => [
             'nome' => 'Consulta',
@@ -206,6 +218,8 @@ function rd_perm_read(): array {
     foreach ($base['perfis'] as $id => $p) {
         if (!isset($out['perfis'][$id])) $out['perfis'][$id] = $p;
         else $out['perfis'][$id] = array_merge($p, $out['perfis'][$id]);
+        // v3.79.0: módulo novo (ex.: epi) ausente num perfil salvo antes dele → recebe o padrão do código para esse módulo
+        foreach ($p['perm'] as $mod => $ops) if (!isset($out['perfis'][$id]['perm'][$mod])) $out['perfis'][$id]['perm'][$mod] = $ops;
     }
     // v3.50.2: o perfil do Administrador principal é sempre o do código (um perfil salvo antes de existir um módulo novo o deixava sem acesso a ele).
     if (isset($base['perfis']['admin_principal'])) $out['perfis']['admin_principal'] = $base['perfis']['admin_principal'];
@@ -422,6 +436,10 @@ function rd_rota(string $action): ?array {
             'obras_painel' => ['estoque', 'listar'], 'obras_pc' => ['estoque', 'listar'], 'obras_remessa' => ['estoque', 'listar'], 'obras_relatorio' => ['estoque', 'listar'], 'obras_obra' => ['estoque', 'detalhe'], 'obras_arquivo' => ['estoque', 'detalhe'],
             'obras_nova' => ['estoque', 'criar'], 'obras_envio_salvar' => ['estoque', 'criar'], 'obras_arquivo_enviar' => ['estoque', 'anexar'],
             'obras_arquivo_remover' => ['estoque', 'editar'], 'obras_envio_excluir' => ['estoque', 'aprovar'],
+            // v3.79.0: Requisição de EPI
+            'epi_painel' => ['epi', 'listar'], 'epi_ficha' => ['epi', 'detalhe'], 'epi_ficha_imprimir' => ['epi', 'imprimir'], 'epi_comprovante' => ['epi', 'imprimir'],
+            'epi_estoque_busca' => ['epi', 'editar'], 'epi_salvar' => ['epi', 'editar'], 'epi_solicitar' => ['epi', 'criar'], 'epi_cancelar' => ['epi', 'criar'],
+            'epi_liberar' => ['epi', 'aprovar'], 'epi_recusar' => ['epi', 'aprovar'],
             'ferramentas_painel' => ['estoque', 'listar'], 'ferramentas_item' => ['estoque', 'detalhe'],
             'ferramentas_emprestimos' => ['estoque', 'listar'], 'ferramentas_comprovante' => ['estoque', 'detalhe'],
             'ferramentas_salvar' => ['estoque', 'editar'], 'ferramentas_puxar_estoque' => ['estoque', 'editar'], 'ferramentas_importar' => ['estoque', 'editar'],
@@ -476,7 +494,7 @@ function rd_rota(string $action): ?array {
     // prefixos de segurança: qualquer rota nova desses módulos exige, no mínimo, 'ver'
     foreach ([['estoque_', 'estoque'], ['etiquetas_', 'etiquetas'], ['coletas_', 'coletas'],
               ['agenda_', 'agenda'], ['notify_', 'notificacoes'], ['backup_', 'administracao'],
-              ['usuarios_', 'usuarios'], ['permissoes_', 'usuarios'], ['nfmail_', 'pedidos']] as [$p, $m]) {
+              ['usuarios_', 'usuarios'], ['permissoes_', 'usuarios'], ['nfmail_', 'pedidos'], ['epi_', 'epi']] as [$p, $m]) {
         if (strncmp($action, $p, strlen($p)) === 0) return [$m, 'ver'];
     }
     return null;

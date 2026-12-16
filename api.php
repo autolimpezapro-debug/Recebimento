@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.78.1');
+define('APP_VERSION', '3.79.0');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -423,6 +423,8 @@ if (is_file(__DIR__ . '/carga_inicial.php') && glob(DATA_DIR . '/carga_inicial/l
     require_once __DIR__ . '/carga_inicial.php';
     rd_carga_locacoes();
 }
+// v3.79.0: funcionários com cargo (planilha do RH) para a Requisição de EPI (uma única vez)
+if (is_file(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json') && !is_file(DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok')) { require_once __DIR__ . '/epi_lib.php'; epi_carga_funcionarios(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json', DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok'); }
 // v3.78.1: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json') && !is_file(DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok')) { require_once __DIR__ . '/carga_inicial.php'; rd_carga_ferramentas_nexa(); }
 // v3.28.0: uma única vez — descobre a obra/setor de destino dos pedidos já existentes (PDF + textos)
@@ -610,6 +612,10 @@ if (strncmp((string)$action, 'relger_', 7) === 0) {
 // Espelho de NF (v3.78.1).
 if (strncmp((string)$action, 'espelhos_', 9) === 0) {
     require __DIR__.'/espelhos_api.php';
+}
+// Requisição de EPI (v3.79.0).
+if (strncmp((string)$action, 'epi_', 4) === 0) {
+    require __DIR__.'/epi_api.php';
 }
 // Empréstimo de ferramentas (v3.10.0).
 if (strncmp((string)$action, 'ferramentas_', 12) === 0) {

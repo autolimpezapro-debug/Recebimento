@@ -53,7 +53,7 @@
 /* v3.78.1 — barra de atalhos no rodapé. Mostra só módulos que o perfil pode ver (os botões do menu escondidos por permissão ficam de fora). */
 (function () {
   if (document.getElementById('rdDock')) return;
-  const PREF = [['pedidos', '▤', 'Pedidos'], ['chegadas', '📥', 'Chegadas'], ['estoque', '▦', 'Estoque'], ['contagens', '🧮', 'Inventário'], ['ferramentas', '⚒', 'Ferramentas'], ['obras', '🏗', 'Obras'], ['dashboard', '◫', 'Dashboard']];
+  const PREF = [['pedidos', '▤', 'Pedidos'], ['chegadas', '📥', 'Chegadas'], ['estoque', '▦', 'Estoque'], ['contagens', '🧮', 'Inventário'], ['ferramentas', '⚒', 'Ferramentas'], ['epi', '🦺', 'EPI'], ['obras', '🏗', 'Obras'], ['dashboard', '◫', 'Dashboard']];
   const dock = document.createElement('nav'); dock.id = 'rdDock'; dock.className = 'rd-dock'; dock.setAttribute('aria-label', 'Atalhos principais');
   document.body.appendChild(dock); document.body.classList.add('tem-dock');
   const visivel = (p) => { const b = document.querySelector('.nav-link[data-page="' + p + '"]'); return !!b && !b.hidden; };

@@ -1,0 +1,10 @@
+/* Recebimento Drilling — Requisição de EPI (v3.79.0) */
+.epi-itens{display:grid;gap:8px;margin:10px 0}
+.epi-linha{display:grid;grid-template-columns:minmax(0,1fr) 120px 90px 36px;gap:8px;align-items:center}
+.epi-linha select[hidden]{display:block;visibility:hidden}
+.epi-estoque{border:1px solid var(--border,#2a3d57);border-radius:10px;padding:8px 12px;margin:10px 0;display:grid;gap:8px}
+.epi-estoque legend{font-size:11px;color:#b5c6dc;padding:0 4px}
+.epi-busca-res{display:grid;gap:4px;max-height:200px;overflow:auto}
+.epi-op{text-align:left;background:transparent;border:1px solid var(--border,#2a3d57);border-radius:8px;padding:6px 8px;color:inherit;cursor:pointer}
+.epi-op:hover{border-color:#4f8cff}
+@media (max-width:640px){.epi-linha{grid-template-columns:1fr 1fr}.epi-linha [data-epi]{grid-column:1/-1}}

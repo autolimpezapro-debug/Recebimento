@@ -13,7 +13,7 @@ const rdaData = v => v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short
 
 /* página do menu → módulo */
 const RDA_PAGINAS = { dashboard: 'dashboard', inicio: null, pedidos: 'pedidos', importacao: 'importacao',
-  estoque: 'estoque', importados: 'estoque', ferramentas: 'estoque', locacoes: 'estoque', biblioteca: 'estoque', terceiros: 'estoque', obras: 'estoque', nfmail: 'pedidos', coletas: 'coletas', exportacao: 'exportacao', administracao: 'administracao', notificacoes: 'notificacoes' };
+  estoque: 'estoque', importados: 'estoque', ferramentas: 'estoque', epi: 'epi', locacoes: 'estoque', biblioteca: 'estoque', terceiros: 'estoque', obras: 'estoque', nfmail: 'pedidos', coletas: 'coletas', exportacao: 'exportacao', administracao: 'administracao', notificacoes: 'notificacoes' };
 
 function rdaCan(modulo, op) { return !!(RDA.perm && RDA.perm[modulo] && RDA.perm[modulo][op]); }
 /* sem login obrigatório = comportamento legado: nada é escondido */
@@ -79,6 +79,13 @@ function rdaApply() {
     const m = RDA_PAGINAS[btn.dataset.page];
     btn.hidden = !!(m && !rdaPermite(m, 'ver'));
   });
+  // v3.79.0: perfil sem acesso à página aberta (ex.: Segurança do Trabalho) → vai para o primeiro módulo permitido
+  const pgAtiva = (document.querySelector('.page.active')?.id || '').replace('page-', '');
+  const btnAtivo = document.querySelector(`.nav-link[data-page="${pgAtiva}"]`);
+  if (rdaAtivo() && btnAtivo && btnAtivo.hidden && typeof goPage === 'function') {
+    const prim = [...document.querySelectorAll('.nav-link[data-page]')].find(b => !b.hidden && RDA_PAGINAS[b.dataset.page]);
+    if (prim) goPage(prim.dataset.page);
+  }
   // abas do estoque (etiquetas é módulo próprio)
   document.querySelectorAll('[data-est-tab]').forEach(t => {
     if (t.dataset.estTab === 'etiquetas') t.hidden = !rdaPermite('etiquetas', 'ver');

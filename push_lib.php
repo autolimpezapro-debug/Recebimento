@@ -16,6 +16,7 @@ const PUSH_MODULOS = [
     'agenda'       => 'Agenda de retiradas',
     'ferramentas'  => 'Ferramentas (empréstimos e devoluções)',
     'obras'        => 'Obras (envios de material)',
+    'epi'          => 'EPI (requisições da Segurança do Trabalho)',
     'sistema'      => 'Avisos gerais do sistema',
 ];
 /** Padrão: só o recebimento continua para todos (como era). Os demais ficam desligados até o administrador escolher. */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="3.78.1">
+<meta name="app-version" content="3.79.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="theme-color" content="#0a1221">
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,6 +52,7 @@
 <script src="assets/acesso.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/assinatura.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/ferramentas.js?v=3.78.1.20261126r1" defer></script>
+<script src="assets/epi.js?v=3.79.0" defer></script>
 <script src="assets/locacoes.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/biblioteca.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/pagamento.js?v=3.78.1.20261126r1" defer></script>
@@ -70,6 +71,7 @@
 <link rel="stylesheet" href="assets/protocolos.css?v=3.78.1.20261126r1">
 <link rel="stylesheet" href="assets/nfmail.css?v=3.78.1.20261126r1">
 <link rel="stylesheet" href="assets/terceiros.css?v=3.78.1.20261126r1">
+<link rel="stylesheet" href="assets/epi.css?v=3.79.0">
 <script src="assets/importados.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/novo-pedido.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/exportacao.js?v=3.78.1.20261126r1" defer></script>
@@ -97,6 +99,7 @@
       <button class="nav-link active" data-page="dashboard" onclick="goPage('dashboard')"><span>◫</span> Dashboard <small>Visão geral</small></button>
       <button class="nav-link" data-page="inicio" onclick="goPage('inicio')"><span>⌂</span> Início <small>Guia de 1 minuto</small></button>
       <button class="nav-link" data-page="ferramentas" onclick="goPage('ferramentas')"><span>⚒</span> Ferramentas <small>Empréstimos</small></button>
+      <button class="nav-link" data-page="epi" onclick="goPage('epi')"><span>🦺</span> EPI <small>Requisições da Segurança</small></button>
       <button class="nav-link" data-page="obras" onclick="goPage('obras')"><span>🏗</span> Obras <small>Envios, notas e fotos</small></button>
       <button class="nav-link" data-page="locacoes" onclick="goPage('locacoes')"><span>⛟</span> Locações <small>Equipamentos alugados</small></button>
       <button class="nav-link" data-page="biblioteca" onclick="goPage('biblioteca')"><span>📖</span> Biblioteca técnica <small>Óleos e filtros</small></button>
@@ -118,7 +121,7 @@
       <button class="nav-link" data-page="notificacoes" onclick="goPage('notificacoes')"><span>🔔</span> Notificações <small>Avisos em tempo real</small></button>
       <button class="nav-link" type="button" onclick="openTutorial()"><span>ⓘ</span> Tutorial <small>Passo a passo</small></button>
     </nav>
-    <div class="side-foot"><div class="connection" id="connectionLabel"><i></i> Verificando conexão</div><small>Recebimento Drilling · v3.78.1</small></div>
+    <div class="side-foot"><div class="connection" id="connectionLabel"><i></i> Verificando conexão</div><small>Recebimento Drilling · v3.79.0</small></div>
   </aside>
   <div class="main">
     <aside class="notification-panel" id="notificationPanel" aria-label="Notificações de atualização" hidden>
@@ -517,6 +520,14 @@
         <div class="imp-kpis" id="ferKpis"></div>
         <div class="imp-filtros"><button class="est-tab active" data-fer-aba="abertos" onclick="ferAba('abertos')">Emprestadas agora</button><button class="est-tab" data-fer-aba="ferramentas" onclick="ferAba('ferramentas')">Ferramentas</button><button class="est-tab" data-fer-aba="historico" onclick="ferAba('historico')">Histórico de empréstimos</button></div>
         <div id="ferConteudo"><div class="empty">Carregando…</div></div>
+      </section>
+
+      <section id="page-epi" class="page" aria-labelledby="epiTitle">
+        <div class="pagehead"><div><div class="eyebrow">SEGURANÇA DO TRABALHO</div><h1 id="epiTitle">Requisição de EPI</h1><p>A Segurança do Trabalho pede o EPI para o colaborador, o almoxarifado confere e libera, e o colaborador assina na entrega. Cada pessoa tem a sua ficha de EPI.</p></div>
+          <button class="button primary" id="epiNovo" onclick="epiNova()">＋ Nova requisição</button></div>
+        <div class="imp-kpis" id="epiKpis"></div>
+        <div class="imp-filtros"><button class="est-tab active" data-epi-aba="pendentes" id="epiAbaPend" onclick="epiAba('pendentes')">Aguardando</button><button class="est-tab" data-epi-aba="historico" onclick="epiAba('historico')">Todas as requisições</button><button class="est-tab" data-epi-aba="colaboradores" onclick="epiAba('colaboradores')">Fichas por colaborador</button><button class="est-tab" data-epi-aba="catalogo" onclick="epiAba('catalogo')">Catálogo de EPI</button></div>
+        <div id="epiConteudo"><div class="empty">Carregando…</div></div>
       </section>
 
       <section id="page-obras" class="page" aria-labelledby="obTitle">
