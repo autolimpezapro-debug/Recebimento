@@ -119,14 +119,28 @@ function epiFiltrarCat() {
   const q = EPI.catQ.toLowerCase(), pode = EPI.p.pode.catalogo;
   const caB = { VENCIDO: '<span class="est-badge danger">CA vencido</span>', VENCE_EM_BREVE: '<span class="est-badge warn">CA vence em breve</span>', OK: '' };
   epiEl('epiCatT').innerHTML = EPI.p.catalogo.filter(e => !q || (e.nome + ' ' + e.ca).toLowerCase().includes(q)).map(e => `<tr class="${e.ativo ? '' : 'muted'}">
-    <td><b>${epiH(e.nome)}</b> <small class="muted">${epiH(e.id)}</small>${e.ativo ? '' : ' <span class="est-badge">inativo</span>'}</td>
+    <td><b>${epiH(e.nome)}</b> <small class="muted">${epiH(e.id)}</small>${e.ativo ? '' : ' <span class="est-badge">inativo</span>'}${e.origem === 'pedidos-recebidos' ? `<br><small class="muted">dos pedidos recebidos${(e.pedidos || []).length ? ' · PC ' + epiH(e.pedidos.join(', ')) : ''}${e.qtd_recebida ? ' · ' + epiN(e.qtd_recebida) + ' ' + epiH(e.unidade) + ' recebidos' : ''}</small>` : ''}</td>
     <td>${epiH(e.ca || '—')}${e.ca_validade ? `<br><small class="muted">válido até ${epiD(e.ca_validade)}</small> ` : ''}${caB[e.ca_situacao] || ''}</td>
     <td>${epiH((e.tamanhos || []).join(', ') || '—')}</td>
-    <td>${e.controla_saldo ? `<span class="est-badge ok">controla saldo</span><br><small><code>${epiH(e.codigo_estoque)}</code> · saldo ${epiN(e.saldo_estoque)} ${epiH(e.unidade)}</small>`
-      : `<span class="est-badge warn">sem controle de saldo</span>${e.codigo_estoque ? `<br><small><code>${epiH(e.codigo_estoque)}</code> · saldo no sistema ${epiN(e.saldo_estoque)}</small>` : ''}`}</td>
+    <td>${e.controla_saldo ? '<span class="est-badge ok">controla saldo</span>' : '<span class="est-badge warn">sem controle de saldo</span>'}${epiCodigosTxt(e)}</td>
     <td>${e.vida_util_dias ? e.vida_util_dias + ' dias' : '—'}</td>
     <td class="est-actions">${pode ? `<button class="button ghost small" onclick="epiEditar('${epiH(e.id)}')">Editar</button>` : ''}</td></tr>`).join('')
     || `<tr><td colspan="6" class="empty">Nenhum EPI cadastrado.${pode ? ' Use “Novo EPI”.' : ''}</td></tr>`;
+}
+
+/** Códigos do Estoque do EPI (geral e por tamanho) com o saldo que o sistema mostra hoje. */
+function epiCodigosTxt(e) {
+  const pre = e.controla_saldo ? 'saldo' : 'saldo no sistema', por = e.codigos_tamanho || {}, sal = e.saldos_tamanho || {};
+  const l = [];
+  if (e.codigo_estoque) l.push(`<code>${epiH(e.codigo_estoque)}</code> · ${pre} ${epiN(e.saldo_estoque)}`);
+  Object.keys(por).forEach(t => l.push(`<b>${epiH(t)}</b> <code>${epiH(por[t])}</code> · ${pre} ${epiN(sal[t])}`));
+  return l.length ? '<br><small>' + l.join('<br>') + '</small>' : '';
+}
+function epiPorTamTxt(o) { return Object.entries(o || {}).map(([t, c]) => t + '=' + c).join('; '); }
+function epiPorTamLer(s) {
+  const o = {};
+  String(s || '').split(/[;\n]+/).forEach(p => { const m = p.split('='); if (m.length === 2 && m[0].trim() && m[1].trim()) o[m[0].trim().toUpperCase()] = m[1].trim(); });
+  return o;
 }
 
 function epiEditar(id) {
@@ -140,6 +154,7 @@ function epiEditar(id) {
       <label>Troca prevista a cada (dias)<input name="vida_util_dias" type="number" min="0" max="3650" value="${e.vida_util_dias || ''}" placeholder="Opcional"></label></div>
     <fieldset class="epi-estoque"><legend>Vínculo com o Estoque</legend>
       <label>Código no Estoque<input name="codigo_estoque" value="${epiH(e.codigo_estoque)}" placeholder="Busque abaixo ou digite (ex.: UC000123)"></label>
+      <label>Código por tamanho (opcional)<input name="codigos_tamanho" value="${epiH(epiPorTamTxt(e.codigos_tamanho))}" placeholder="Ex.: 41=UC000210; 42=UC000211"></label>
       <input type="search" class="epi-busca-est" placeholder="Buscar no Estoque por nome ou código (prioriza Uniformes/EPI)"><div class="epi-busca-res"></div>
       <label class="rd-ass-aceite"><input type="checkbox" name="controla_saldo" ${e.controla_saldo ? 'checked' : ''}> Controlar saldo: a liberação dá saída no Estoque (ligue só depois de contar este EPI)</label></fieldset>
     <label style="display:grid;gap:4px">Observação<input name="observacao" value="${epiH(e.observacao)}" maxlength="300"></label>
@@ -162,7 +177,8 @@ function epiEditar(id) {
   f.onsubmit = async ev => {
     ev.preventDefault();
     const b = { id: id || '', nome: f.nome.value, ca: f.ca.value, ca_validade: f.ca_validade.value, unidade: f.unidade.value, tamanhos: f.tamanhos.value,
-      vida_util_dias: f.vida_util_dias.value || 0, codigo_estoque: f.codigo_estoque.value.trim(), controla_saldo: f.controla_saldo.checked, observacao: f.observacao.value };
+      vida_util_dias: f.vida_util_dias.value || 0, codigo_estoque: f.codigo_estoque.value.trim(), codigos_tamanho: epiPorTamLer(f.codigos_tamanho.value),
+      controla_saldo: f.controla_saldo.checked, observacao: f.observacao.value };
     if (id) b.ativo = f.ativo.checked;
     try { await epiPost('epi_salvar', b); bg.remove(); epiToast('EPI salvo.'); await epiInit(); }
     catch (e) { epiToast(e.message, true); }
@@ -232,7 +248,8 @@ function epiLiberar(id) {
   const bg = epiModal('Liberar EPI · ' + epiH(r.id), `<p><b>${epiH(r.colaborador)}</b>${r.funcao ? ' · ' + epiH(r.funcao) : ''}<br><small class="muted">${epiH(r.motivo_nome)} · pedido por ${epiH(r.solicitado_por)} em ${epiDH(r.criado_em)}</small></p>
     <div class="table-panel"><table class="orders-table"><thead><tr><th>EPI</th><th>Pedido</th><th>Entregar</th><th>Estoque</th></tr></thead><tbody>${r.itens.map((i, n) => {
       const e = cat[i.epi_id] || {};
-      const est = e.controla_saldo ? `<span class="est-badge ${Number(e.saldo_estoque) >= i.qtd ? 'ok' : 'danger'}">saldo ${epiN(e.saldo_estoque)}</span>` : '<span class="est-badge warn" title="Registra a entrega sem baixar o Estoque">sem baixa</span>';
+      const sal = i.tamanho && e.saldos_tamanho && i.tamanho in e.saldos_tamanho ? e.saldos_tamanho[i.tamanho] : e.saldo_estoque;
+      const est = e.controla_saldo ? `<span class="est-badge ${Number(sal) >= i.qtd ? 'ok' : 'danger'}">saldo ${epiN(sal)}</span>` : '<span class="est-badge warn" title="Registra a entrega sem baixar o Estoque">sem baixa</span>';
       return `<tr><td>${epiH(i.nome)}${i.tamanho ? ' · <b>' + epiH(i.tamanho) + '</b>' : ''}<br><small class="muted">CA ${epiH(i.ca || '—')}</small></td><td>${epiN(i.qtd)}</td>
         <td><input type="number" data-i="${n}" min="0" max="${i.qtd}" step="1" value="${i.qtd}" style="width:80px"></td><td>${est}</td></tr>`;
     }).join('')}</tbody></table></div>

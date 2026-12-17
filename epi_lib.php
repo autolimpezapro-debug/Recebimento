@@ -63,9 +63,34 @@ function epi_ca_situacao(array $e) {
     return $dias < 0 ? 'VENCIDO' : ($dias <= 30 ? 'VENCE_EM_BREVE' : 'OK');
 }
 
+/** Acha o código no Estoque como foi digitado ou em maiúsculas (códigos EST-… têm letras minúsculas no final). */
+function epi_cod_estoque(array $est, string $c) {
+    $c = trim($c);
+    if ($c === '') return '';
+    if (isset($est['itens'][$c])) return $c;
+    $u = strtoupper($c);
+    if (isset($est['itens'][$u])) return $u;
+    foreach ($est['itens'] as $k => $_) if (strcasecmp((string)$k, $c) === 0) return (string)$k;
+    return '';
+}
+
+/** Código do Estoque usado para um tamanho: o do tamanho, se houver, senão o código geral do EPI. */
+function epi_codigo_para(array $e, string $tam = '') {
+    $porTam = (array)($e['codigos_tamanho'] ?? []);
+    if ($tam !== '' && ($porTam[$tam] ?? '') !== '') return $porTam[$tam];
+    return (string)($e['codigo_estoque'] ?? '');
+}
+
 function epi_view(array $e, array $est) {
+    $disp = fn($it) => round((float)$it['saldo'] - (float)($it['reservado'] ?? 0), 3);
     $it = ($e['codigo_estoque'] ?? '') !== '' ? ($est['itens'][$e['codigo_estoque']] ?? null) : null;
-    $e['saldo_estoque'] = $it ? round((float)$it['saldo'] - (float)($it['reservado'] ?? 0), 3) : null;
+    $e['saldo_estoque'] = $it ? $disp($it) : null;
+    $e['saldos_tamanho'] = [];
+    foreach ((array)($e['codigos_tamanho'] ?? []) as $t => $c) {
+        $x = $est['itens'][$c] ?? null;
+        $e['saldos_tamanho'][$t] = $x ? $disp($x) : null;
+    }
+    if (!$it && $e['saldos_tamanho']) $e['saldo_estoque'] = round(array_sum(array_map('floatval', $e['saldos_tamanho'])), 3);
     $e['estoque_descricao'] = $it['descricao'] ?? '';
     $e['ca_situacao'] = epi_ca_situacao($e);
     return $e;
@@ -82,7 +107,7 @@ function epi_salvar(array &$d, array $in, $usuario) {
         $d['catalogo'][$id] = ['id' => $id, 'criado_em' => epi_now(), 'criado_por' => $usuario, 'ativo' => true, 'controla_saldo' => false, 'historico' => []];
     }
     $e = &$d['catalogo'][$id];
-    $antes = ['controla_saldo' => $e['controla_saldo'] ?? false, 'codigo_estoque' => $e['codigo_estoque'] ?? ''];
+    $antes = ['controla_saldo' => $e['controla_saldo'] ?? false, 'codigo_estoque' => $e['codigo_estoque'] ?? '', 'codigos_tamanho' => $e['codigos_tamanho'] ?? []];
     $e['nome'] = $nome;
     $e['ca'] = preg_replace('/\D/', '', (string)($in['ca'] ?? ($e['ca'] ?? '')));
     $e['ca_validade'] = epi_data($in['ca_validade'] ?? ($e['ca_validade'] ?? ''));
@@ -93,16 +118,29 @@ function epi_salvar(array &$d, array $in, $usuario) {
     $e['vida_util_dias'] = max(0, min(3650, (int)($in['vida_util_dias'] ?? ($e['vida_util_dias'] ?? 0))));
     $e['observacao'] = epi_str($in['observacao'] ?? ($e['observacao'] ?? ''), 300);
     if (array_key_exists('ativo', $in)) $e['ativo'] = !empty($in['ativo']);
-    $cod = strtoupper(epi_str($in['codigo_estoque'] ?? ($e['codigo_estoque'] ?? ''), 40));
+    $cod = epi_str($in['codigo_estoque'] ?? ($e['codigo_estoque'] ?? ''), 40);
     if ($cod !== '') {
         $est = est_read();
-        if (!isset($est['itens'][$cod])) epi_fail('Código ' . $cod . ' não existe no Estoque.', 404);
+        $cod = epi_cod_estoque($est, $cod);
+        if ($cod === '') epi_fail('Código ' . epi_str($in['codigo_estoque'] ?? '', 40) . ' não existe no Estoque.', 404);
     }
     $e['codigo_estoque'] = $cod;
+    // Código do Estoque por tamanho (ex.: bota 41 → um código, bota 42 → outro).
+    $porTam = [];
+    foreach ((array)($in['codigos_tamanho'] ?? ($e['codigos_tamanho'] ?? [])) as $t => $c) {
+        $t = strtoupper(epi_str($t, 12)); $c0 = epi_str($c, 40);
+        if ($t === '' || $c0 === '') continue;
+        $est = $est ?? est_read();
+        $c = epi_cod_estoque($est, $c0);
+        if ($c === '') epi_fail('Código ' . $c0 . ' (tamanho ' . $t . ') não existe no Estoque.', 404);
+        $porTam[$t] = $c;
+    }
+    $e['codigos_tamanho'] = $porTam;
+    foreach (array_keys($porTam) as $t) if (!in_array((string)$t, $e['tamanhos'], true)) $e['tamanhos'][] = (string)$t;
     $e['controla_saldo'] = array_key_exists('controla_saldo', $in) ? !empty($in['controla_saldo']) : !empty($e['controla_saldo']);
-    if ($e['controla_saldo'] && $cod === '') epi_fail('Para controlar o saldo, vincule o EPI a um código do Estoque.');
-    if ($antes['controla_saldo'] !== $e['controla_saldo'] || $antes['codigo_estoque'] !== $cod) {
-        $e['historico'][] = ['em' => epi_now(), 'por' => $usuario, 'controla_saldo' => $e['controla_saldo'], 'codigo_estoque' => $cod];
+    if ($e['controla_saldo'] && $cod === '' && !$porTam) epi_fail('Para controlar o saldo, vincule o EPI a um código do Estoque.');
+    if ($antes['controla_saldo'] !== $e['controla_saldo'] || $antes['codigo_estoque'] !== $cod || $antes['codigos_tamanho'] != $porTam) {
+        $e['historico'][] = ['em' => epi_now(), 'por' => $usuario, 'controla_saldo' => $e['controla_saldo'], 'codigo_estoque' => $cod, 'codigos_tamanho' => $porTam];
     }
     $e['atualizado_em'] = epi_now(); $e['atualizado_por'] = $usuario;
     $r = $e; unset($e);
@@ -222,10 +260,11 @@ function epi_liberar(array &$d, array $in, $usuario) {
         foreach ($r['itens'] as $i => $it) {
             if ($it['qtd_liberada'] <= 0) continue;
             $e = $d['catalogo'][$it['epi_id']] ?? [];
-            if (!empty($e['controla_saldo']) && ($e['codigo_estoque'] ?? '') !== '') {
-                $linhas[] = ['descricao' => $est['itens'][$e['codigo_estoque']]['descricao'] ?? $it['nome'], 'codigo' => $e['codigo_estoque'],
+            $codBaixa = epi_codigo_para($e, (string)($it['tamanho'] ?? ''));
+            if (!empty($e['controla_saldo']) && $codBaixa !== '') {
+                $linhas[] = ['descricao' => $est['itens'][$codBaixa]['descricao'] ?? $it['nome'], 'codigo' => $codBaixa,
                              'quantidade' => $it['qtd_liberada'], 'observacao' => 'EPI ' . $it['nome'] . ($it['tamanho'] ? ' (' . $it['tamanho'] . ')' : '')];
-                $r['itens'][$i]['baixou_estoque'] = $e['codigo_estoque'];
+                $r['itens'][$i]['baixou_estoque'] = $codBaixa;
             } else { $r['itens'][$i]['baixou_estoque'] = ''; $semBaixa[] = $it['nome']; }
         }
         if ($linhas) { $prova = $est; est_execute_saida($prova, $linhas, ['origem' => 'EPI', 'documento' => $id]); }   // valida saldo antes de gravar a assinatura
@@ -380,5 +419,40 @@ function epi_carga_funcionarios(string $arquivo, string $marca) {
         est_write($db);
         @file_put_contents($marca, json_encode(['em' => $now, 'novos' => $novos, 'funcoes' => $funcoes]), LOCK_EX);
         return ['novos' => $novos, 'funcoes' => $funcoes];
+    });
+}
+
+/**
+ * Carga única do catálogo de EPI a partir dos pedidos de compra já recebidos.
+ * Só inclui EPIs cujo nome ainda não existe; não liga o controle de saldo (estoque de EPI ainda não contado).
+ */
+function epi_carga_catalogo(string $arquivo, string $marca) {
+    if (!is_file($arquivo) || is_file($marca)) return null;
+    $lista = json_decode((string)file_get_contents($arquivo), true);
+    if (!is_array($lista)) return null;
+    return epi_with_lock(function () use ($lista, $marca) {
+        $d = epi_read(); $est = est_read(); $novos = 0; $pulados = 0;
+        $nomes = [];
+        foreach ($d['catalogo'] as $e) $nomes[est_norm_key($e['nome'])] = true;
+        foreach ($lista as $p) {
+            $nome = mb_strtoupper(epi_str($p['nome'] ?? '', 160), 'UTF-8');
+            if (mb_strlen($nome) < 3 || isset($nomes[est_norm_key($nome)])) { $pulados++; continue; }
+            $cod = epi_cod_estoque($est, (string)($p['codigo_estoque'] ?? ''));
+            $porTam = [];
+            foreach ((array)($p['codigos_tamanho'] ?? []) as $t => $c) if (($c = epi_cod_estoque($est, (string)$c)) !== '') $porTam[strtoupper((string)$t)] = $c;
+            $tams = array_values(array_unique(array_map('strval', array_merge((array)($p['tamanhos'] ?? []), array_keys($porTam)))));
+            $d['seq']['epi'] = (int)($d['seq']['epi'] ?? 0) + 1;
+            $id = 'CAT-' . str_pad((string)$d['seq']['epi'], 4, '0', STR_PAD_LEFT);
+            $d['catalogo'][$id] = ['id' => $id, 'nome' => $nome, 'ca' => preg_replace('/\D/', '', (string)($p['ca'] ?? '')), 'ca_validade' => '',
+                'unidade' => strtoupper(epi_str($p['unidade'] ?? 'UN', 8)) ?: 'UN', 'tamanhos' => $tams, 'vida_util_dias' => 0,
+                'observacao' => epi_str($p['observacao'] ?? '', 300), 'ativo' => true, 'codigo_estoque' => $cod, 'codigos_tamanho' => $porTam,
+                'controla_saldo' => false, 'origem' => 'pedidos-recebidos', 'pedidos' => array_values(array_map('intval', (array)($p['pedidos'] ?? []))),
+                'qtd_recebida' => (float)($p['qtd_recebida'] ?? 0), 'historico' => [],
+                'criado_em' => epi_now(), 'criado_por' => 'carga-inicial'];
+            $nomes[est_norm_key($nome)] = true; $novos++;
+        }
+        epi_write($d);
+        @file_put_contents($marca, json_encode(['em' => epi_now(), 'novos' => $novos, 'pulados' => $pulados]), LOCK_EX);
+        return ['novos' => $novos, 'pulados' => $pulados];
     });
 }

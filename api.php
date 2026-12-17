@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.80.0');
+define('APP_VERSION', '3.81.0');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -425,6 +425,8 @@ if (is_file(__DIR__ . '/carga_inicial.php') && glob(DATA_DIR . '/carga_inicial/l
 }
 // v3.79.0: funcionários com cargo (planilha do RH) para a Requisição de EPI (uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json') && !is_file(DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok')) { require_once __DIR__ . '/epi_lib.php'; epi_carga_funcionarios(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json', DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok'); }
+// v3.81.0: catálogo de EPI montado a partir dos pedidos de compra já recebidos (uma única vez)
+if (is_file(DATA_DIR . '/carga_inicial/epi_catalogo_20261217.json') && !is_file(DATA_DIR . '/carga_inicial/.epi_catalogo_20261217.ok')) { require_once __DIR__ . '/epi_lib.php'; epi_carga_catalogo(DATA_DIR . '/carga_inicial/epi_catalogo_20261217.json', DATA_DIR . '/carga_inicial/.epi_catalogo_20261217.ok'); }
 // v3.78.1: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json') && !is_file(DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok')) { require_once __DIR__ . '/carga_inicial.php'; rd_carga_ferramentas_nexa(); }
 // v3.28.0: uma única vez — descobre a obra/setor de destino dos pedidos já existentes (PDF + textos)
