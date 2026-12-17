@@ -16,7 +16,7 @@ const PRT_STATUS = ['GERADO' => 'Gerado (aguardando entrega)', 'ENTREGUE' => 'En
 function prt_fail($m, $c = 422) { respond(['ok' => false, 'error' => $m], $c); }
 function prt_str($v, $n = 200) { return mb_substr(trim(preg_replace('/\s+/u', ' ', str_replace("\xC2\xA0", ' ', (string)$v))), 0, $n); }
 function prt_read(): array {
-    $vazio = ['versao' => 1, 'seq' => 0, 'protocolos' => []];
+    $vazio = ['versao' => 1, 'seq' => 0, 'protocolos' => [], 'servicos' => [], 'seq_servico' => 0];
     if (!is_file(PRT_FILE)) return $vazio;
     $d = json_decode((string)file_get_contents(PRT_FILE), true);
     if (!is_array($d)) prt_fail('Falha ao ler data/protocolos_nf.json. Preserve o arquivo e restaure o backup.', 500);
@@ -48,14 +48,80 @@ function prt_valor($v): float {
     return (float)$s;
 }
 
-/** Chaves (PC|NF|série) já ligadas a um protocolo que não foi cancelado. */
+/** Chave de uma linha de protocolo: NF de serviço avulsa usa o id dela (S|NFS-0001); as outras, PC|NF|série. */
+function prt_chave_linha(array $l): string {
+    if (($l['servico_id'] ?? '') !== '') return 'S|' . $l['servico_id'];
+    return prt_chave((int)($l['pc'] ?? 0), (string)($l['numeroNF'] ?? ''), (string)($l['serieNF'] ?? ''));
+}
+/** Chaves já ligadas a um protocolo que não foi cancelado. */
 function prt_em_uso(array $d): array {
     $uso = [];
     foreach ($d['protocolos'] as $p) {
         if (($p['status'] ?? '') === 'CANCELADO') continue;
-        foreach ($p['linhas'] as $l) $uso[prt_chave((int)$l['pc'], (string)$l['numeroNF'], (string)($l['serieNF'] ?? ''))] = $p['id'];
+        foreach ($p['linhas'] as $l) $uso[prt_chave_linha($l)] = $p['id'];
     }
     return $uso;
+}
+
+/* ------------------------------------------------------------------ */
+/* v3.82.0 — NF de serviço avulsa (não passa pelo Recebimento de PC)   */
+/* ------------------------------------------------------------------ */
+function prt_servico_linha(array $s): array {
+    $pc = (int)($s['pc'] ?? 0);
+    return ['servico_id' => $s['id'], 'tipo' => 'SERVICO', 'pc' => $pc, 'pcs' => $pc > 0 ? [$pc] : [], 'pc_exib' => $pc > 0 ? $pc . ' (serviço)' : 'Serviço',
+        'fornecedor' => $s['fornecedor'], 'cnpj' => $s['cnpj'] ?? '', 'numeroNF' => $s['numeroNF'], 'serieNF' => '', 'emissaoNF' => $s['emissaoNF'] ?? '',
+        'valorNF' => $s['valorNF'] ?? '', 'chaveNF' => $s['codigo_verificacao'] ?? '', 'data' => substr((string)($s['criado_em'] ?? ''), 0, 10),
+        'solicitante' => $s['solicitante'] ?? '', 'descricao' => $s['descricao'] ?? '', 'consolidada' => false, 'origem' => 'servico', 'pronta' => true];
+}
+/** Linhas de NF de serviço cadastradas (exceto excluídas), pela chave S|id. */
+function prt_servicos_linhas(array $d): array {
+    $out = [];
+    foreach ($d['servicos'] ?? [] as $s) if (empty($s['excluido'])) $out['S|' . $s['id']] = prt_servico_linha($s);
+    return $out;
+}
+function prt_servico_salvar(array &$d, array $in, array $items, string $user): array {
+    $forn = mb_strtoupper(prt_str($in['fornecedor'] ?? '', 120), 'UTF-8');
+    if (mb_strlen($forn) < 3) prt_fail('Informe o prestador do serviço (quem emitiu a nota).');
+    $nf = prt_str($in['numeroNF'] ?? '', 40);
+    if ($nf === '') prt_fail('Informe o número da NF de serviço.');
+    $cnpj = preg_replace('/\D/', '', (string)($in['cnpj'] ?? ''));
+    if ($cnpj !== '' && strlen($cnpj) !== 14 && strlen($cnpj) !== 11) prt_fail('CNPJ/CPF inválido: confira os números ou deixe em branco.');
+    $em = (string)($in['emissaoNF'] ?? '');
+    if ($em !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $em) || !strtotime($em))) prt_fail('Data de emissão inválida.');
+    $valor = prt_valor($in['valorNF'] ?? '');
+    if ($valor <= 0) prt_fail('Informe o valor da NF de serviço.');
+    $pc = (int)($in['pc'] ?? 0);
+    if ($pc > 0) { $ok = false; foreach ($items as $it) if ((int)$it['pc'] === $pc) { $ok = true; break; } if (!$ok) prt_fail('Pedido ' . $pc . ' não encontrado. Deixe o PC em branco se o serviço não tem pedido.'); }
+    $id = prt_str($in['id'] ?? '', 20);
+    $quem = $cnpj !== '' ? $cnpj : prt_nf_norm($forn);
+    foreach ($d['servicos'] ?? [] as $x) {
+        if (!empty($x['excluido']) || $x['id'] === $id) continue;
+        $quemX = ($x['cnpj'] ?? '') !== '' ? $x['cnpj'] : prt_nf_norm($x['fornecedor']);
+        if (($quemX === $quem || prt_nf_norm($x['fornecedor']) === prt_nf_norm($forn)) && prt_nf_norm($x['numeroNF']) === prt_nf_norm($nf))
+            prt_fail('A NF de serviço ' . $nf . ' de ' . $x['fornecedor'] . ' já está cadastrada (' . $x['id'] . ').', 409);
+    }
+    if ($id !== '') {
+        if (!isset($d['servicos'][$id]) || !empty($d['servicos'][$id]['excluido'])) prt_fail('NF de serviço não encontrada.', 404);
+        if (isset(prt_em_uso($d)['S|' . $id])) prt_fail('Esta NF de serviço já está no protocolo ' . prt_em_uso($d)['S|' . $id] . ' e não pode mais ser alterada.', 409);
+    } else {
+        $d['seq_servico'] = (int)($d['seq_servico'] ?? 0) + 1;
+        $id = 'NFS-' . str_pad((string)$d['seq_servico'], 4, '0', STR_PAD_LEFT);
+        $d['servicos'][$id] = ['id' => $id, 'criado_em' => date('c'), 'criado_por' => $user];
+    }
+    $d['servicos'][$id] = array_merge($d['servicos'][$id], [
+        'fornecedor' => $forn, 'cnpj' => $cnpj, 'numeroNF' => $nf, 'emissaoNF' => $em, 'valorNF' => number_format($valor, 2, '.', ''),
+        'codigo_verificacao' => prt_str($in['codigo_verificacao'] ?? '', 60), 'pc' => $pc > 0 ? $pc : 0,
+        'descricao' => prt_str($in['descricao'] ?? '', 300), 'solicitante' => prt_str($in['solicitante'] ?? '', 80),
+        'atualizado_em' => date('c'), 'atualizado_por' => $user]);
+    return $d['servicos'][$id];
+}
+function prt_servico_excluir(array &$d, array $in, string $user): array {
+    $id = prt_str($in['id'] ?? '', 20);
+    if (!isset($d['servicos'][$id]) || !empty($d['servicos'][$id]['excluido'])) prt_fail('NF de serviço não encontrada.', 404);
+    $uso = prt_em_uso($d);
+    if (isset($uso['S|' . $id])) prt_fail('Esta NF de serviço já está no protocolo ' . $uso['S|' . $id] . '. Cancele o protocolo antes.', 409);
+    $d['servicos'][$id]['excluido'] = true; $d['servicos'][$id]['excluido_em'] = date('c'); $d['servicos'][$id]['excluido_por'] = $user;
+    return $d['servicos'][$id];
 }
 function prt_nf_norm(string $n): string { $x = ltrim(mb_strtoupper(trim($n)), '0'); return $x === '' ? '0' : $x; }
 /**
@@ -102,6 +168,7 @@ function prt_todas_linhas(array $items): array {
 function prt_candidatos(array $items, array $d): array {
     $uso = prt_em_uso($d); $cand = []; $semNf = []; $todas = prt_todas_linhas($items); $comNf = [];
     foreach ($todas as $k => $l) { foreach ($l['pcs'] as $p) $comNf[$p] = true; if ($l['pronta'] && !isset($uso[$k])) $cand[] = $l; }
+    foreach (prt_servicos_linhas($d) as $k => $l) if (!isset($uso[$k])) $cand[] = $l;   // v3.82.0: NF de serviço
     foreach ($items as $it) {
         if (($it['recebimento_estado'] ?? '') !== 'finalizado' || empty($it['recebimento_finalizado_em']) || isset($comNf[(int)$it['pc']])) continue;
         $semNf[] = ['pc' => (int)$it['pc'], 'fornecedor' => (string)$it['fornecedor'], 'data' => (string)$it['data']];
@@ -143,11 +210,15 @@ function prt_painel(array $d, array $items): array {
     return [
         'kpis' => [
             'candidatos' => count($c['candidatos']), 'sem_nf' => count($c['sem_nf']),
+            'servicos_pendentes' => count(array_filter($c['candidatos'], fn($x) => ($x['tipo'] ?? '') === 'SERVICO')),
             'aguardando_entrega' => count(array_filter($lista, fn($p) => $p['status'] === 'GERADO')),
             'aguardando_assinatura' => count(array_filter($lista, fn($p) => $p['status'] === 'ENTREGUE')),
             'assinados' => count(array_filter($lista, fn($p) => $p['status'] === 'ASSINADO')),
         ],
         'candidatos' => $c['candidatos'], 'sem_nf' => array_slice($c['sem_nf'], 0, 200), 'protocolos' => $lista,
+        'servicos' => (function () use ($d) { $uso = prt_em_uso($d); $o = [];
+            foreach (array_reverse($d['servicos'] ?? []) as $s) if (empty($s['excluido'])) $o[] = $s + ['protocolo' => $uso['S|' . $s['id']] ?? ''];
+            return $o; })(),
         'fornecedores' => array_values(array_unique(array_map(fn($x) => $x['fornecedor'], $c['candidatos']))),
     ];
 }
@@ -155,9 +226,16 @@ function prt_painel(array $d, array $items): array {
 /** Cria o protocolo com as NFs escolhidas. body: linhas[{pc, numeroNF}], destinatario, obs. */
 function prt_criar(array &$d, array $in, array $items, string $user): array {
     $sel = array_slice((array)($in['linhas'] ?? []), 0, 300);
-    if (!$sel) prt_fail('Selecione ao menos um pedido com NF.');
-    $uso = prt_em_uso($d); $linhas = []; $vistos = []; $todas = prt_todas_linhas($items);
+    if (!$sel) prt_fail('Selecione ao menos uma NF.');
+    $uso = prt_em_uso($d); $linhas = []; $vistos = []; $todas = prt_todas_linhas($items); $serv = prt_servicos_linhas($d);
     foreach ($sel as $s) {
+        if (($s['servico_id'] ?? '') !== '') {   // v3.82.0: NF de serviço avulsa
+            $k = 'S|' . prt_str($s['servico_id'], 20);
+            if (!isset($serv[$k])) prt_fail('NF de serviço ' . prt_str($s['servico_id'], 20) . ' não encontrada.');
+            if (isset($vistos[$k])) continue; $vistos[$k] = 1;
+            if (isset($uso[$k])) prt_fail('A NF de serviço ' . $serv[$k]['numeroNF'] . ' já está no protocolo ' . $uso[$k] . '.');
+            $l = $serv[$k]; unset($l['pronta']); $linhas[] = $l; continue;
+        }
         $pc = (int)($s['pc'] ?? 0); $nfS = trim((string)($s['numeroNF'] ?? '')); $k = null;
         if ($nfS !== '') { $k = prt_chave($pc, $nfS, (string)($s['serieNF'] ?? '')); if (!isset($todas[$k])) { $k = null; foreach ($todas as $kk => $l) if ($l['pc'] === $pc && prt_nf_norm($l['numeroNF']) === prt_nf_norm($nfS)) { $k = $kk; break; } } }
         else foreach ($todas as $kk => $l) if ($l['pc'] === $pc && !isset($uso[$kk])) { $k = $kk; break; }   // cliente antigo: só o PC

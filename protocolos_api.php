@@ -65,6 +65,8 @@ $res = prt_with_lock(function () use ($action, $body, $prtUser) {
             $r = ['protocolo' => prt_view(prt_get($d, prt_str($body['id'] ?? '', 20))), 'email' => $em]; break;
         case 'protocolos_email_config_salvar': $r = ['config' => pem_config_salvar($body)]; prt_write($d); return $r;
         case 'protocolos_status': $r = ['protocolo' => prt_view(prt_status($d, $body, $prtUser))]; break;
+        case 'protocolos_servico_salvar': $r = ['servico' => prt_servico_salvar($d, $body, read_items(), $prtUser)]; break;   // v3.82.0
+        case 'protocolos_servico_excluir': $r = ['servico' => prt_servico_excluir($d, $body, $prtUser)]; break;
         default: prt_fail('Ação de protocolos inválida', 400);
     }
     prt_write($d);

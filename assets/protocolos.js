@@ -15,7 +15,7 @@ function prtNum(v) {
   else if (/\.\d{3}$/.test(s) && s.length > 4) s = s.replace(/\./g, '');
   return Number(s) || 0;
 }
-const prtKey = c => c.pc + '|' + c.numeroNF + '|' + (c.serieNF || '');
+const prtKey = c => c.servico_id ? 'S|' + c.servico_id : c.pc + '|' + c.numeroNF + '|' + (c.serieNF || '');
 
 async function prtApi(action, opts = {}) {
   const headers = { ...(opts.headers || {}) };
@@ -43,7 +43,7 @@ function prtAba(a) { PRT.aba = a; document.querySelectorAll('[data-prt-aba]').fo
 function prtRender() {
   const k = PRT.p.kpis;
   prtEl('prtKpis').innerHTML = `
-    <div class="imp-kpi ${k.candidatos ? 'warn' : 'ok'}"><span>NFs sem protocolo</span><strong>${k.candidatos}</strong><small>recebidas e ainda não entregues ao Financeiro</small></div>
+    <div class="imp-kpi ${k.candidatos ? 'warn' : 'ok'}"><span>NFs sem protocolo</span><strong>${k.candidatos}</strong><small>ainda não entregues ao Financeiro${k.servicos_pendentes ? ` · ${k.servicos_pendentes} de serviço` : ''}</small></div>
     <div class="imp-kpi ${k.aguardando_entrega ? 'warn' : ''}"><span>Aguardando entrega</span><strong>${k.aguardando_entrega}</strong><small>protocolo gerado, não entregue</small></div>
     <div class="imp-kpi ${k.aguardando_assinatura ? 'bad' : 'ok'}"><span>Aguardando assinatura</span><strong>${k.aguardando_assinatura}</strong><small>entregue, falta a via assinada</small></div>
     <div class="imp-kpi ok"><span>Assinados</span><strong>${k.assinados}</strong><small>arquivados</small></div>
@@ -51,6 +51,7 @@ function prtRender() {
   if (PRT.aba === 'novo') return prtRenderNovo();
   if (PRT.aba === 'protocolos') return prtRenderLista();
   if (PRT.aba === 'tempo') return prtRenderTempo();
+  if (PRT.aba === 'servicos') return prtRenderServicos();
   return prtRenderSemNf();
 }
 
@@ -58,7 +59,7 @@ function prtRender() {
 function prtFiltrados() {
   const q = PRT.q.trim().toLowerCase();
   return PRT.p.candidatos.filter(c => (!PRT.forn || c.fornecedor === PRT.forn) && (!PRT.de || c.data >= PRT.de) && (!PRT.ate || c.data <= PRT.ate)
-    && (!q || [c.pc, c.numeroNF, c.fornecedor, c.solicitante].join(' ').toLowerCase().includes(q)));
+    && (!q || [c.pc, c.numeroNF, c.fornecedor, c.solicitante, c.descricao || '', c.servico_id ? 'serviço servico' : ''].join(' ').toLowerCase().includes(q)));
 }
 function prtRenderNovo() {
   const p = PRT.p;
@@ -66,7 +67,8 @@ function prtRenderNovo() {
     <div class="loc-filtros prt-filtros"><input type="search" id="prtQ" placeholder="Buscar PC, número da NF, fornecedor…" value="${prtH(PRT.q)}" oninput="PRT.q=this.value;prtTabela()">
       <select onchange="PRT.forn=this.value;prtTabela()"><option value="">Todos os fornecedores</option>${p.fornecedores.sort().map(f => `<option ${f === PRT.forn ? 'selected' : ''} value="${prtH(f)}">${prtH(f)}</option>`).join('')}</select>
       <label class="prt-data">Recebido de <input type="date" value="${PRT.de}" onchange="PRT.de=this.value;prtTabela()"></label>
-      <label class="prt-data">até <input type="date" value="${PRT.ate}" onchange="PRT.ate=this.value;prtTabela()"></label></div>
+      <label class="prt-data">até <input type="date" value="${PRT.ate}" onchange="PRT.ate=this.value;prtTabela()"></label>
+      ${prtPode('editar') ? '<button type="button" class="button ghost" onclick="prtServico()" title="Nota de serviço que não passa pelo Recebimento">＋ NF de serviço</button>' : ''}</div>
     <div id="prtTabela"></div>
     <div class="prt-barra" id="prtBarra"></div>`;
   prtTabela();
@@ -78,7 +80,7 @@ function prtTabela() {
     ? '<div class="empty">Nenhuma NF pendente de protocolo. Todas as notas dos pedidos recebidos já estão em algum protocolo.</div>'
     : `<div class="prt-scroll"><table class="orders-table prt-tab"><thead><tr><th class="prt-ck"><input type="checkbox" ${todos ? 'checked' : ''} onchange="prtMarcarTodos(this.checked)" aria-label="Selecionar todos"></th><th>NF / série</th><th>Pedido (PC)</th><th>Fornecedor</th><th>Emissão</th><th>Recebido em</th><th>Valor</th></tr></thead>
       <tbody>${L.map(c => { const k = prtKey(c); return `<tr class="${PRT.sel.has(k) ? 'prt-on' : ''}" onclick="prtToggle('${prtH(k).replace(/'/g, '&#39;')}')"><td class="prt-ck"><input type="checkbox" ${PRT.sel.has(k) ? 'checked' : ''} tabindex="-1"></td>
-        <td data-l="NF"><b>${prtH(c.numeroNF)}</b>${c.serieNF ? ` <small class="muted">s.${prtH(c.serieNF)}</small>` : ''}</td><td data-l="Pedido">${prtH(c.pc_exib || c.pc)}${c.consolidada ? ' <small class="muted" title="Uma NF cobrindo vários pedidos">NF única</small>' : ''}</td><td data-l="Fornecedor">${prtH(c.fornecedor)}</td>
+        <td data-l="NF"><b>${prtH(c.numeroNF)}</b>${c.serieNF ? ` <small class="muted">s.${prtH(c.serieNF)}</small>` : ''}</td><td data-l="Pedido">${c.servico_id ? `<span class="est-badge warn">Serviço</span>${c.pc ? ' PC ' + prtH(c.pc) : ''}` : prtH(c.pc_exib || c.pc)}${c.consolidada ? ' <small class="muted" title="Uma NF cobrindo vários pedidos">NF única</small>' : ''}</td><td data-l="Fornecedor">${prtH(c.fornecedor)}${c.descricao ? `<br><small class="muted">${prtH(c.descricao)}</small>` : ''}</td>
         <td data-l="Emissão">${prtD(c.emissaoNF)}</td><td data-l="Recebido em">${prtD(c.data)}</td><td data-l="Valor">${prtNum(c.valorNF) ? prtR(prtNum(c.valorNF)) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Nada com esse filtro.</td></tr>'}</tbody></table></div>`;
   prtBarra();
 }
@@ -113,7 +115,7 @@ function prtGerar() {
   bg.querySelector('[data-ok]').onclick = async function () {
     this.disabled = true;
     try {
-      const r = await prtPost('protocolos_criar', { destinatario: prtVal(bg, 'destinatario'), obs: prtVal(bg, 'obs'), linhas: sel.map(c => ({ pc: c.pc, numeroNF: c.numeroNF, serieNF: c.serieNF || '' })) });
+      const r = await prtPost('protocolos_criar', { destinatario: prtVal(bg, 'destinatario'), obs: prtVal(bg, 'obs'), linhas: sel.map(c => c.servico_id ? { servico_id: c.servico_id } : ({ pc: c.pc, numeroNF: c.numeroNF, serieNF: c.serieNF || '' })) });
       bg.remove(); PRT.sel.clear(); prtToast(`Protocolo ${r.protocolo.id} gerado`);
       PRT.aba = 'protocolos'; document.querySelectorAll('[data-prt-aba]').forEach(b => b.classList.toggle('active', b.dataset.prtAba === 'protocolos'));
       await protocolosInit(); prtPronto(r.protocolo, r.email);
@@ -293,4 +295,54 @@ async function prtRenderTempo() {
     ${linhas.map(l => `<tr><td><b>${prtH(l.nf)}</b>${l.serie ? ' / s.' + prtH(l.serie) : ''}</td><td>${prtH(l.pc)}</td><td>${prtH(l.fornecedor)}</td><td>${prtDt(l.nf_recebida_em)}</td><td title="${prtH(l.chegada_fonte)}">${prtDt(l.chegada)}</td><td>${prtH(l.protocolo) || '—'}</td><td>${prtDt(l.entregue_em)}</td>
       <td><b>${l.dias_almoxarifado}</b>${l.em_aberto ? ' <small>(até hoje)</small>' : ''}</td><td>${prtH(l.situacao)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Nenhuma NF no período.</td></tr>'}</tbody></table></div>
     <p class="muted"><small>Chegada = início do recebimento do pedido (material e nota físicos); se não houver, a data em que a NF entrou na Caixa de NFs. Entrega = data de entrega do protocolo ao Financeiro. Sem entrega, os dias contam até hoje.</small></p>`;
+}
+
+/* ---------- v3.82.0: NF de serviço (não passa pelo Recebimento de PC) ---------- */
+function prtServico(id) {
+  const s = id ? (PRT.p.servicos || []).find(x => x.id === id) : { fornecedor: '', cnpj: '', numeroNF: '', emissaoNF: '', valorNF: '', codigo_verificacao: '', pc: '', descricao: '', solicitante: '' };
+  if (!s) return;
+  const forn = [...new Set([...(PRT.p.fornecedores || []), ...(PRT.p.servicos || []).map(x => x.fornecedor)])].sort();
+  const bg = prtModal(id ? 'Editar NF de serviço ' + prtH(id) : 'Nova NF de serviço', `<p class="muted" style="margin-top:0">Para nota de serviço (NFS-e) que não entra pelo Recebimento. Depois de salvar, ela aparece na lista de NFs sem protocolo para entrar no próximo protocolo.</p>
+    <form class="rd-ass-campos prt-serv-form">
+      <label>Prestador (quem emitiu)*<input name="fornecedor" required minlength="3" maxlength="120" list="prtFornList" value="${prtH(s.fornecedor)}"></label>
+      <label>CNPJ/CPF do prestador<input name="cnpj" inputmode="numeric" maxlength="18" value="${prtH(s.cnpj)}" placeholder="Opcional"></label>
+      <label>Número da NF*<input name="numeroNF" required maxlength="40" value="${prtH(s.numeroNF)}"></label>
+      <label>Data de emissão<input name="emissaoNF" type="date" value="${prtH(s.emissaoNF)}"></label>
+      <label>Valor (R$)*<input name="valorNF" required inputmode="decimal" value="${s.valorNF ? prtH(String(s.valorNF).replace('.', ',')) : ''}" placeholder="0,00"></label>
+      <label>Código de verificação<input name="codigo_verificacao" maxlength="60" value="${prtH(s.codigo_verificacao)}" placeholder="Opcional"></label>
+      <label>Pedido (PC)<input name="pc" type="number" min="1" value="${s.pc || ''}" placeholder="Se tiver"></label>
+      <label>Solicitante / setor<input name="solicitante" maxlength="80" value="${prtH(s.solicitante)}" placeholder="Quem pediu o serviço"></label>
+      <label style="grid-column:1/-1">Serviço prestado<input name="descricao" maxlength="300" value="${prtH(s.descricao)}" placeholder="Ex.: manutenção do compressor, frete, calibração…"></label>
+      <datalist id="prtFornList">${forn.map(f => `<option value="${prtH(f)}">`).join('')}</datalist>
+    </form>
+    <div class="rd-ass-acoes"><button type="button" class="button ghost" data-x2>Cancelar</button><button type="button" class="button primary" data-ok>Salvar NF de serviço</button></div>`, 680);
+  bg.querySelector('[data-ok]').onclick = async function () {
+    const f = bg.querySelector('form');
+    if (!f.reportValidity()) return;
+    this.disabled = true;
+    const b = { id: id || '' }; ['fornecedor', 'cnpj', 'numeroNF', 'emissaoNF', 'valorNF', 'codigo_verificacao', 'pc', 'descricao', 'solicitante'].forEach(n => b[n] = f[n].value);
+    try {
+      const r = await prtPost('protocolos_servico_salvar', b);
+      bg.remove(); prtToast(`NF de serviço ${r.servico.numeroNF} salva (${r.servico.id})`);
+      if (!id && PRT.aba === 'novo') PRT.sel.add('S|' + r.servico.id);
+      await protocolosInit();
+    } catch (e) { prtToast(e.message, true); this.disabled = false; }
+  };
+}
+async function prtServicoExcluir(id) {
+  const s = (PRT.p.servicos || []).find(x => x.id === id); if (!s) return;
+  if (!confirm(`Excluir a NF de serviço ${s.numeroNF} de ${s.fornecedor}?`)) return;
+  try { await prtPost('protocolos_servico_excluir', { id }); prtToast('NF de serviço excluída'); PRT.sel.delete('S|' + id); await protocolosInit(); }
+  catch (e) { prtToast(e.message, true); }
+}
+function prtRenderServicos() {
+  const L = PRT.p.servicos || [], pode = prtPode('editar');
+  prtEl('prtConteudo').innerHTML = `<div class="loc-filtros prt-filtros"><span class="muted">Notas de serviço (NFS-e) que não passam pelo Recebimento. Cadastre aqui e elas entram no protocolo como as outras NFs.</span><span style="flex:1"></span>
+    ${pode ? '<button type="button" class="button primary" onclick="prtServico()">＋ NF de serviço</button>' : ''}</div>
+    ${L.length ? `<div class="prt-scroll"><table class="orders-table prt-tab"><thead><tr><th>NF</th><th>Prestador</th><th>Serviço</th><th>Emissão</th><th>Valor</th><th>PC</th><th>Protocolo</th><th></th></tr></thead><tbody>
+    ${L.map(s => `<tr><td data-l="NF"><b>${prtH(s.numeroNF)}</b><br><small class="muted">${prtH(s.id)}</small></td><td data-l="Prestador">${prtH(s.fornecedor)}${s.cnpj ? `<br><small class="muted">${prtH(s.cnpj)}</small>` : ''}</td>
+      <td data-l="Serviço">${prtH(s.descricao || '—')}${s.solicitante ? `<br><small class="muted">${prtH(s.solicitante)}</small>` : ''}</td><td data-l="Emissão">${prtD(s.emissaoNF)}</td><td data-l="Valor">${prtR(prtNum(s.valorNF))}</td><td data-l="PC">${s.pc ? prtH(s.pc) : '—'}</td>
+      <td data-l="Protocolo">${s.protocolo ? `<b>${prtH(s.protocolo)}</b>` : '<span class="est-badge warn">sem protocolo</span>'}</td>
+      <td class="est-actions">${pode && !s.protocolo ? `<button class="button ghost small" onclick="prtServico('${prtH(s.id)}')">Editar</button> <button class="button ghost small" onclick="prtServicoExcluir('${prtH(s.id)}')">Excluir</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="empty">Nenhuma NF de serviço cadastrada ainda.</div>'}`;
 }
