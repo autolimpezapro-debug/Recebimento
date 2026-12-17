@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.79.0');
+define('APP_VERSION', '3.80.0');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -612,6 +612,15 @@ if (strncmp((string)$action, 'relger_', 7) === 0) {
 // Espelho de NF (v3.78.1).
 if (strncmp((string)$action, 'espelhos_', 9) === 0) {
     require __DIR__.'/espelhos_api.php';
+}
+// v3.80.0: lista única de funcionários (nome/função) para os campos de pessoa de todos os módulos. Qualquer usuário logado.
+if ($action === 'funcionarios_nomes') {
+    if (function_exists('rd_exigir_login') && rd_exigir_login() && rd_identity() === null) respond(['ok' => false, 'error' => 'Entre no sistema.'], 401);
+    require_once __DIR__ . '/estoque_lib.php';
+    $fn = [];
+    foreach ((est_read()['funcionarios'] ?? []) as $f) if (!empty($f['ativo'])) $fn[] = ['id' => $f['id'], 'nome' => $f['nome'], 'funcao' => $f['funcao'] ?? '', 'setor' => $f['setor'] ?? '', 'matricula' => $f['matricula'] ?? ''];
+    usort($fn, fn($a, $b) => strcmp($a['nome'], $b['nome']));
+    respond(['ok' => true, 'funcionarios' => $fn]);
 }
 // Requisição de EPI (v3.79.0).
 if (strncmp((string)$action, 'epi_', 4) === 0) {

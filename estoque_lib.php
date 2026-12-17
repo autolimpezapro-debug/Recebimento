@@ -2065,6 +2065,9 @@ function est_funcionario_salvar(array &$db, array $in, $usuario) {
 /** Importa a planilha "Funcionários depósito" (aba Ativos). Mantém quem já existe; opcionalmente inativa quem saiu da lista. */
 function est_funcionarios_importar(array &$db, array $in, $usuario, $aplicar) {
     $nomes = [];
+    // v3.80.0: a planilha pode trazer a função/cargo (coluna "cargo" ou "função"): ['NOME' => 'FUNÇÃO']
+    $funcoes = [];
+    foreach ((array)($in['funcoes'] ?? []) as $n => $fu) if (is_string($fu) && trim($fu) !== '') $funcoes[est_func_chave($n)] = est_str($fu, 80);
     foreach ((array)($in['nomes'] ?? []) as $n) {
         $n = est_func_nome($n);
         if (mb_strlen($n) < 5 || !str_contains($n, ' ') || preg_match('/^NOME DO|EMPREGADO$/u', $n)) continue;
@@ -2080,19 +2083,22 @@ function est_funcionarios_importar(array &$db, array $in, $usuario, $aplicar) {
         if (isset($nomes[$k]) && empty($f['ativo'])) $reativar[] = $f['nome'];
         if (!isset($nomes[$k]) && !empty($f['ativo']) && ($f['origem'] ?? '') === 'planilha') $inativar[] = $f['nome'];
     }
-    $res = ['na_planilha' => count($nomes), 'novos' => $novos, 'ja_cadastrados' => count($nomes) - count($novos), 'reativar' => $reativar,
+    $semFuncao = 0;
+    foreach ($porChave as $k => $id) if (isset($funcoes[$k]) && trim((string)($db['funcionarios'][$id]['funcao'] ?? '')) === '') $semFuncao++;
+    $res = ['na_planilha' => count($nomes), 'novos' => $novos, 'ja_cadastrados' => count($nomes) - count($novos), 'reativar' => $reativar, 'funcoes_preencher' => $semFuncao,
             'inativar' => $inativar, 'data_lista' => est_str($in['data_lista'] ?? '', 10)];
     if (!$aplicar) return $res;
     $now = est_now();
     foreach ($novos as $n) {
         $db['sequencia']['func'] = (int)($db['sequencia']['func'] ?? 0) + 1;
         $id = 'FUN-' . str_pad((string)$db['sequencia']['func'], 4, '0', STR_PAD_LEFT);
-        $db['funcionarios'][$id] = ['id' => $id, 'nome' => $n, 'matricula' => '', 'setor' => 'Depósito', 'funcao' => '', 'ativo' => true,
+        $db['funcionarios'][$id] = ['id' => $id, 'nome' => $n, 'matricula' => '', 'setor' => 'Depósito', 'funcao' => $funcoes[est_func_chave($n)] ?? '', 'ativo' => true,
             'origem' => 'planilha', 'criado_em' => $now, 'criado_por' => $usuario];
     }
     foreach ($db['funcionarios'] as $id => &$f) {
         $k = est_func_chave($f['nome']);
         if (isset($nomes[$k]) && empty($f['ativo'])) { $f['ativo'] = true; $f['atualizado_em'] = $now; }
+        if (isset($funcoes[$k]) && trim((string)($f['funcao'] ?? '')) === '') { $f['funcao'] = $funcoes[$k]; $f['atualizado_em'] = $now; }
         if (!empty($in['inativar_ausentes']) && !isset($nomes[$k]) && !empty($f['ativo']) && ($f['origem'] ?? '') === 'planilha') { $f['ativo'] = false; $f['atualizado_em'] = $now; $f['inativado_por_lista'] = $res['data_lista'] ?: substr($now, 0, 10); }
     }
     unset($f);

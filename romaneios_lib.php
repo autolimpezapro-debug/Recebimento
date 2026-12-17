@@ -336,6 +336,8 @@ function rom_sugestoes(): array {
     };
     foreach ((array)($lerJ('permissoes.json')['usuarios'] ?? []) as $u) if (($u['status'] ?? 'ativo') === 'ativo') $pe((string)($u['nome'] ?? ''), (string)(($u['cargo'] ?? '') ?: ($u['setor'] ?? '')));
     $est = $lerJ('estoque.json');
+    // v3.80.0: cadastro único de funcionários (Estoque > Funcionários), com a função; conta peso para a função prevalecer
+    foreach ((array)($est['funcionarios'] ?? []) as $f) if (!empty($f['ativo'])) { for ($i = 0; $i < 3; $i++) $pe((string)($f['nome'] ?? ''), (string)($f['funcao'] ?? '')); }
     foreach ((array)($est['requisicoes'] ?? []) as $q) { $pe((string)($q['solicitante'] ?? ''), (string)($q['setor'] ?? '')); if (!empty($q['assinatura']['nome'])) $pe((string)$q['assinatura']['nome'], (string)($q['setor'] ?? '')); }
     foreach ((array)($est['movimentos'] ?? []) as $m) if (!empty($m['solicitante'])) $pe((string)$m['solicitante']);
     foreach ((array)($lerJ('ferramentas.json')['emprestimos'] ?? []) as $e) if (!empty($e['responsavel'])) $pe((string)$e['responsavel']);

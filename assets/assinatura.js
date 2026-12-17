@@ -82,3 +82,34 @@ async function rdAssinar(opts = {}) {
   });
 }
 function rdAbrirComprovante(doc) { window.open('api.php?action=estoque_comprovante&doc=' + encodeURIComponent(doc), '_blank', 'noopener'); }
+
+/* v3.80.0 — LISTA ÚNICA DE FUNCIONÁRIOS em todos os módulos.
+ * Fonte: Estoque > Funcionários (o mesmo cadastro da assinatura, Ferramentas e EPI).
+ * Os campos de pessoa (solicitante, responsável…) ganham a lista de sugestões; continuam aceitando texto livre. */
+const RD_CAMPOS_PESSOA = 'input[name="solicitante"],input[name="responsavel"],input[name="responsavel_patio"],input[name="colaborador"],#npSolicitante';
+let RD_PESSOAS = null;
+async function rdPessoas(forcar) {
+  if (RD_PESSOAS && !forcar) return RD_PESSOAS;
+  try {
+    const r = await fetch('api.php?action=funcionarios_nomes', { cache: 'no-store', credentials: 'same-origin' }).then(x => x.json());
+    RD_PESSOAS = r.ok ? r.funcionarios : [];
+  } catch { RD_PESSOAS = []; }
+  let dl = document.getElementById('rdPessoas');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'rdPessoas'; document.body.appendChild(dl); }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  dl.innerHTML = RD_PESSOAS.map(f => `<option value="${esc(f.nome)}">${esc(f.funcao || f.setor || '')}</option>`).join('');
+  return RD_PESSOAS;
+}
+function rdLigarCamposPessoa(raiz) {
+  (raiz || document).querySelectorAll(RD_CAMPOS_PESSOA).forEach(i => { if (!i.getAttribute('list') && !i.disabled) { i.setAttribute('list', 'rdPessoas'); i.setAttribute('autocomplete', 'off'); } });
+}
+(function () {
+  const iniciar = () => {
+    rdPessoas().then(() => rdLigarCamposPessoa());
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) rdLigarCamposPessoa(n.matches && n.matches(RD_CAMPOS_PESSOA) ? n.parentNode : n); })
+      .observe(document.body, { childList: true, subtree: true });
+    // cadastro alterado (Estoque > Funcionários) ou login feito depois: recarrega a lista
+    setInterval(() => { if (!document.hidden) rdPessoas(true); }, 5 * 60 * 1000);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

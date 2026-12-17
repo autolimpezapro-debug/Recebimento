@@ -1257,7 +1257,9 @@ function funRender() {
     <button class="button ghost small" onclick="funAtivo('${estHtml(f.id)}',${f.ativo ? 'false' : 'true'})">${f.ativo ? 'Inativar' : 'Reativar'}</button></td></tr>`).join('')
     || '<tr><td colspan="7" class="empty">Nenhum funcionário. Use “Importar planilha”.</td></tr>';
 }
-async function funSalvar(dados) { await estPost('estoque_funcionario_salvar', dados); await funCarregar(); }
+async function funSalvar(dados) { await estPost('estoque_funcionario_salvar', dados); await funCarregar(); funListaUnicaAtualizar(); }
+/* v3.80.0: o cadastro mudou → atualiza a lista única usada pelos outros módulos e pela assinatura */
+function funListaUnicaAtualizar() { if (typeof rdPessoas === 'function') rdPessoas(true); if (typeof rdFuncionarios === 'function') rdFuncionarios(true); }
 function funEditar(id) {
   const f = FUN.lista.find(x => x.id === id) || { nome: '', matricula: '', setor: 'Depósito', funcao: '', ativo: true };
   const bg = document.createElement('div'); bg.className = 'rd-ass-bg';
@@ -1298,17 +1300,19 @@ async function funLerPlanilha(inp) {
     const wb = X.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     const ws = wb.Sheets[wb.SheetNames.find(n => /ativo/i.test(n)) || wb.SheetNames[0]];
     const m = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
-    let col = -1, h = -1, data = '';
+    let col = -1, h = -1, data = '', colF = -1;
     m.forEach((r, i) => (r || []).forEach((c, j) => {
       if (c instanceof Date && !data) data = c.toISOString().slice(0, 10);
-      if (h < 0 && /nome/i.test(String(c || ''))) { h = i; col = j; }
+      if (h < 0 && /nome/i.test(String(c || '')) && !/cargo|fun[cç][aã]o/i.test(String(c || ''))) { h = i; col = j; }
     }));
+    if (h >= 0) (m[h] || []).forEach((c, j) => { if (colF < 0 && j !== col && /cargo|fun[cç][aã]o/i.test(String(c || ''))) colF = j; });   // v3.80.0
     if (h < 0) { col = (m.find(r => r && r.some(Boolean)) || []).findIndex(Boolean); h = -1; }
     FUN.nomes = { nomes: m.slice(h + 1).map(r => r && r[col]).filter(v => typeof v === 'string' && v.trim()), arquivo: file.name, data_lista: data };
+    if (colF >= 0) { FUN.nomes.funcoes = {}; m.slice(h + 1).forEach(r => { if (r && typeof r[col] === 'string' && typeof r[colF] === 'string') FUN.nomes.funcoes[r[col].trim()] = r[colF].trim(); }); }
     const r = await estPost('estoque_funcionarios_importar', FUN.nomes);
     const p = r.importacao;
     estEl('funPrevia').innerHTML = `<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:6px">Prévia da lista ${data ? '(posição de ' + data.split('-').reverse().join('/') + ')' : ''}</h3>
-      <p>${estNum(p.na_planilha)} nome(s) na planilha · <b>${estNum(p.novos.length)} novo(s)</b> · ${estNum(p.ja_cadastrados)} já cadastrado(s)${p.reativar.length ? ' · ' + p.reativar.length + ' será(ão) reativado(s)' : ''}</p>
+      <p>${estNum(p.na_planilha)} nome(s) na planilha · <b>${estNum(p.novos.length)} novo(s)</b> · ${estNum(p.ja_cadastrados)} já cadastrado(s)${p.funcoes_preencher ? ' · função preenchida em ' + estNum(p.funcoes_preencher) : ''}${p.reativar.length ? ' · ' + p.reativar.length + ' será(ão) reativado(s)' : ''}</p>
       ${p.novos.length ? `<details><summary>Ver novos</summary><p class="muted">${p.novos.map(estHtml).join(' · ')}</p></details>` : ''}
       ${p.inativar.length ? `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12px"><input type="checkbox" id="funInativar"> Inativar ${p.inativar.length} funcionário(s) que não estão mais na lista: ${p.inativar.map(estHtml).join(', ')}</label>` : ''}
       <button class="button primary" onclick="funConfirmar()">Confirmar importação</button> <button class="button ghost" onclick="estEl('funPrevia').innerHTML=''">Cancelar</button></div>`;
@@ -1318,7 +1322,7 @@ async function funLerPlanilha(inp) {
 async function funConfirmar() {
   try {
     await estPost('estoque_funcionarios_importar', { ...FUN.nomes, confirmo: true, inativar_ausentes: !!estEl('funInativar')?.checked });
-    estEl('funPrevia').innerHTML = ''; estToast('Lista de funcionários importada.'); funCarregar();
+    estEl('funPrevia').innerHTML = ''; estToast('Lista de funcionários importada.'); funCarregar(); funListaUnicaAtualizar();
   } catch (e) { estToast(e.message, true); }
 }
 
