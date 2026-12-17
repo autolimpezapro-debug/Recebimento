@@ -47,7 +47,7 @@ define('MAX_PRODUCT_PHOTOS', 3);
 define('MAX_UPLOAD_BYTES', 4 * 1024 * 1024);
 define('EVENTS_FILE', DATA_DIR . '/events.json');
 define('XML_DIR', DATA_DIR . '/xml');
-define('APP_VERSION', '3.82.0');
+define('APP_VERSION', '3.83.0');
 
 if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0755, true);
 if (!is_dir(PHOTOS_DIR)) mkdir(PHOTOS_DIR, 0755, true);
@@ -427,6 +427,10 @@ if (is_file(__DIR__ . '/carga_inicial.php') && glob(DATA_DIR . '/carga_inicial/l
 if (is_file(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json') && !is_file(DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok')) { require_once __DIR__ . '/epi_lib.php'; epi_carga_funcionarios(DATA_DIR . '/carga_inicial/funcionarios_rh_20261216.json', DATA_DIR . '/carga_inicial/.funcionarios_rh_20261216.ok'); }
 // v3.81.0: catálogo de EPI montado a partir dos pedidos de compra já recebidos (uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/epi_catalogo_20261217.json') && !is_file(DATA_DIR . '/carga_inicial/.epi_catalogo_20261217.ok')) { require_once __DIR__ . '/epi_lib.php'; epi_carga_catalogo(DATA_DIR . '/carga_inicial/epi_catalogo_20261217.json', DATA_DIR . '/carga_inicial/.epi_catalogo_20261217.ok'); }
+// v3.83.0: deixa programado o envio semanal das saídas (uma única vez; só se ainda não houver configuração semanal)
+if (is_file(DATA_DIR . '/carga_inicial/relger_semanal_20261217.json') && !is_file(DATA_DIR . '/relger_envio_semanal.json') && !is_file(DATA_DIR . '/carga_inicial/.relger_semanal_20261217.ok')) {
+    try { require_once __DIR__ . '/relger_envio_lib.php'; rgs_config_salvar(json_decode((string)file_get_contents(DATA_DIR . '/carga_inicial/relger_semanal_20261217.json'), true) ?: []); @file_put_contents(DATA_DIR . '/carga_inicial/.relger_semanal_20261217.ok', date('c')); } catch (Throwable $e) { error_log('Carga envio semanal: ' . $e->getMessage()); }
+}
 // v3.78.1: ferramentas da relação Nexa – Vazante (cadastro, uma única vez)
 if (is_file(DATA_DIR . '/carga_inicial/ferramentas_nexa_vazante.json') && !is_file(DATA_DIR . '/carga_inicial/.ferramentas_nexa_vazante.ok')) { require_once __DIR__ . '/carga_inicial.php'; rd_carga_ferramentas_nexa(); }
 // v3.28.0: uma única vez — descobre a obra/setor de destino dos pedidos já existentes (PDF + textos)
@@ -544,7 +548,7 @@ if ($action === 'notify_heartbeat') {
         try { require_once __DIR__ . '/alertas_lib.php'; alt_tick(); } catch (Throwable $e) {}
         try { require_once __DIR__ . '/locacoes_lib.php'; require_once __DIR__ . '/locacoes_alertas_lib.php'; lal_tick(); } catch (Throwable $e) {}
         try { require_once __DIR__ . '/vencimentos_lib.php'; vcm_tick(); } catch (Throwable $e) {}
-        try { require_once __DIR__ . '/relger_envio_lib.php'; rge_tick(); } catch (Throwable $e) {}   // v3.58.1: envio diário das saídas
+        try { require_once __DIR__ . '/relger_envio_lib.php'; rge_tick(); rgs_tick(); } catch (Throwable $e) {}   // v3.58.1: envio diário das saídas; v3.83.0: semanal
         try { if (is_file(DATA_DIR . '/nfmail_config.json')) { require_once __DIR__ . '/nfmail_lib.php'; nfm_tick(); } } catch (Throwable $e) { error_log('Caixa de NFs: ' . $e->getMessage()); }   // v3.59.0
         // v3.51.3: escoa pushes pendentes (tentativas que falharam) mesmo sem cron.
         try { if (is_file(DATA_DIR . '/push-queue.json') && filesize(DATA_DIR . '/push-queue.json') > 4) { require_once __DIR__ . '/push_lib.php'; push_process_queue(10, 3); } } catch (Throwable $e) {}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="3.82.0">
+<meta name="app-version" content="3.83.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="theme-color" content="#0a1221">
 <link rel="manifest" href="manifest.webmanifest">
@@ -43,14 +43,14 @@
 <script src="assets/admin-backup.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/qr.js?v=3.78.1.20261130r1" defer></script>
 <script src="assets/barras.js?v=3.78.1.20261126r1" defer></script>
-<script src="assets/estoque.js?v=3.82.0" defer></script>
+<script src="assets/estoque.js?v=3.83.0" defer></script>
 <script src="assets/notify.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/backup.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/vendor/leaflet/leaflet.js?v=1.9.4" defer></script>
 <script src="assets/coletas.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/etiquetas.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/acesso.js?v=3.78.1.20261126r1" defer></script>
-<script src="assets/assinatura.js?v=3.82.0" defer></script>
+<script src="assets/assinatura.js?v=3.83.0" defer></script>
 <script src="assets/ferramentas.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/epi.js?v=3.81.0" defer></script>
 <script src="assets/locacoes.js?v=3.78.1.20261126r1" defer></script>
@@ -62,7 +62,7 @@
 <script src="assets/chegadas.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/contagens.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/rascunho.js?v=3.78.1.20261126r1" defer></script>
-<script src="assets/relger.js?v=3.78.1.20261126r1" defer></script>
+<script src="assets/relger.js?v=3.83.0" defer></script>
 <script src="assets/espelho.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/obras.js?v=3.78.1.20261126r1" defer></script>
 <script src="assets/nfmail.js?v=3.78.1.20261126r1" defer></script>
@@ -121,7 +121,7 @@
       <button class="nav-link" data-page="notificacoes" onclick="goPage('notificacoes')"><span>🔔</span> Notificações <small>Avisos em tempo real</small></button>
       <button class="nav-link" type="button" onclick="openTutorial()"><span>ⓘ</span> Tutorial <small>Passo a passo</small></button>
     </nav>
-    <div class="side-foot"><div class="connection" id="connectionLabel"><i></i> Verificando conexão</div><small>Recebimento Drilling · v3.82.0</small></div>
+    <div class="side-foot"><div class="connection" id="connectionLabel"><i></i> Verificando conexão</div><small>Recebimento Drilling · v3.83.0</small></div>
   </aside>
   <div class="main">
     <aside class="notification-panel" id="notificationPanel" aria-label="Notificações de atualização" hidden>
@@ -580,7 +580,16 @@
             <label class="rg-chk"><input type="checkbox" id="rgEnvVazio"> Enviar mesmo sem saídas</label>
             <label class="rg-full">E-mails (separe por vírgula ou linha)<textarea id="rgEnvEmails" rows="2" placeholder="gerente@empresa.com, compras@empresa.com"></textarea></label>
             <div class="rg-envio-acoes"><button class="button primary" onclick="relgerEnvioSalvar()">Salvar</button><button class="button ghost" onclick="relgerEnvioTestar()">Enviar teste agora</button></div>
-            <p class="muted" id="rgEnvInfo">Usa o mesmo e-mail (SMTP) dos alertas de estoque. O relatório vai com o CSV em anexo (data, OS, material, quantidade, custo, valor, equipamento e finalidade).</p></div></details>
+            <p class="muted" id="rgEnvInfo">Usa o mesmo e-mail (SMTP) dos alertas de estoque. O relatório vai com o CSV em anexo (data, OS, material, quantidade, custo, valor, equipamento e finalidade).</p>
+            <div class="rg-full rg-semanal"><h4 style="margin:14px 0 6px">📅 Envio semanal <span id="rgSemRes" class="muted" style="font-weight:400"></span></h4></div>
+            <label class="rg-chk"><input type="checkbox" id="rgSemAtivo"> Enviar automaticamente toda semana</label>
+            <label>Dia <select id="rgSemDia"><option value="1">Segunda-feira</option><option value="2">Terça-feira</option><option value="3">Quarta-feira</option><option value="4">Quinta-feira</option><option value="5" selected>Sexta-feira</option><option value="6">Sábado</option><option value="0">Domingo</option></select></label>
+            <label>Horário <input type="time" id="rgSemHora" value="17:00"></label>
+            <label class="rg-chk"><input type="checkbox" id="rgSemSoOs"> Somente saídas com OS/OM <small class="muted">(desmarcado = com OS e sem OS)</small></label>
+            <label class="rg-chk"><input type="checkbox" id="rgSemVazio"> Enviar mesmo sem saídas</label>
+            <label class="rg-full">E-mails do envio semanal<textarea id="rgSemEmails" rows="2" placeholder="manutencao@empresa.com"></textarea></label>
+            <div class="rg-envio-acoes"><button class="button primary" onclick="relgerSemanalSalvar()">Salvar envio semanal</button><button class="button ghost" onclick="relgerSemanalTestar()">Enviar teste da semana</button></div>
+            <p class="muted rg-full">O semanal leva as saídas dos 7 dias que terminam no dia do envio (ex.: de sábado a sexta), separadas por OS e com o grupo “Sem OS/OM”, e o CSV da semana em anexo.</p></div></details>
         <div class="imp-kpis prt-kpis" id="rgKpis"></div>
         <div id="rgConteudo"><div class="empty">Carregando…</div></div>
       </section>

@@ -73,8 +73,25 @@ async function relgerEnvioCarregar() {
     const u = r.ultimo; terEl('rgEnvioRes').textContent = c.ativo ? '· ligado às ' + c.hora + (u ? (u.ok ? ' · último: ' + terD(u.dia) + (u.obs ? ' (sem saídas)' : '') : ' · ⚠ falha no último envio') : '') : '· desligado';
     terEl('rgEnvInfo').dataset.erro = u && !u.ok ? u.erro : '';
     if (u && !u.ok) terEl('rgEnvInfo').textContent = '⚠ Último envio falhou: ' + u.erro + ' — confira o SMTP em Alertas de estoque.';
+    const w = r.semanal; if (w) {
+      const c2 = w.config, u2 = w.ultimo, dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+      terEl('rgSemAtivo').checked = !!c2.ativo; terEl('rgSemDia').value = String(c2.dia_semana); terEl('rgSemHora').value = c2.hora; terEl('rgSemSoOs').checked = !!c2.so_com_os; terEl('rgSemVazio').checked = !!c2.enviar_vazio; terEl('rgSemEmails').value = (c2.emails || []).join(', ');
+      terEl('rgSemRes').textContent = c2.ativo ? '· ligado: toda ' + dias[c2.dia_semana] + ' às ' + c2.hora + (u2 ? (u2.ok ? ' · último: semana até ' + terD(u2.fim) + (u2.obs ? ' (sem saídas)' : '') : ' · ⚠ falha: ' + u2.erro) : '') : '· desligado';
+      if (c2.ativo) terEl('rgEnvioRes').textContent += ' · semanal: ' + dias[c2.dia_semana] + ' ' + c2.hora;
+    }
     d.hidden = false;
   } catch (e) { d.hidden = true; }
+}
+/* v3.83.0 — envio semanal (ex.: toda sexta), com OS e sem OS */
+async function relgerSemanalSalvar() {
+  try {
+    await terPost('relger_envio_semanal_salvar', { ativo: terEl('rgSemAtivo').checked, dia_semana: terEl('rgSemDia').value, hora: terEl('rgSemHora').value, so_com_os: terEl('rgSemSoOs').checked, enviar_vazio: terEl('rgSemVazio').checked, emails: terEl('rgSemEmails').value });
+    terToast('Envio semanal salvo.'); relgerEnvioCarregar();
+  } catch (e) { terToast(e.message, true); }
+}
+async function relgerSemanalTestar() {
+  try { await relgerSemanalSalvar(); const r = await terPost('relger_envio_semanal_testar', {}); terToast(`Teste semanal enviado para ${r.enviado_para.length} e-mail(s): ${r.saidas} saída(s), ${r.sem_os} sem OS.`); }
+  catch (e) { terToast(e.message, true); }
 }
 async function relgerEnvioSalvar() {
   try {
